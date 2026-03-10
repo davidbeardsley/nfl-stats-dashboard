@@ -71,16 +71,33 @@ def claim_next_job(connection) -> dict[str, Any] | None:
 
 
 def execute_job(connection, job: dict[str, Any]) -> dict[str, Any]:
-    completed = subprocess.run(
-        job["command_argv"],
-        capture_output=True,
-        text=True,
-        timeout=job["timeout_seconds"],
-        check=False,
-    )
-    finished_at = utc_now()
-    status = "succeeded" if completed.returncode == 0 else "failed"
-    error = None if completed.returncode == 0 else f"Command exited with code {completed.returncode}"
+    try:
+        completed = subprocess.run(
+            job["command_argv"],
+            capture_output=True,
+            text=True,
+            timeout=job["timeout_seconds"],
+            check=False,
+        )
+        finished_at = utc_now()
+        run_status = "succeeded" if completed.returncode == 0 else "failed"
+        job_status = run_status
+        error = (
+            None
+            if completed.returncode == 0
+            else f"Command exited with code {completed.returncode}"
+        )
+        exit_code = completed.returncode
+        stdout = completed.stdout
+        stderr = completed.stderr
+    except subprocess.TimeoutExpired as exc:
+        finished_at = utc_now()
+        run_status = "timed_out"
+        job_status = "failed"
+        error = f"Command timed out after {job['timeout_seconds']} seconds"
+        exit_code = None
+        stdout = _coerce_output(exc.stdout)
+        stderr = _coerce_output(exc.stderr)
 
     with connection:
         connection.execute(
@@ -91,13 +108,13 @@ def execute_job(connection, job: dict[str, Any]) -> dict[str, Any]:
             WHERE job_id = ?
             """,
             (
-                status,
+                job_status,
                 finished_at,
                 finished_at,
-                completed.returncode,
+                exit_code,
                 error,
-                completed.stdout,
-                completed.stderr,
+                stdout,
+                stderr,
                 job["job_id"],
             ),
         )
@@ -108,14 +125,20 @@ def execute_job(connection, job: dict[str, Any]) -> dict[str, Any]:
             WHERE run_id = ?
             """,
             (
-                status,
+                run_status,
                 finished_at,
-                completed.returncode,
-                completed.stdout,
-                completed.stderr,
+                exit_code,
+                stdout,
+                stderr,
                 error,
                 job["run_id"],
             ),
         )
 
-    return {"status": status}
+    return {"status": job_status, "run_status": run_status}
+
+
+def _coerce_output(value: str | bytes | None) -> str | None:
+    if value is None or isinstance(value, str):
+        return value
+    return value.decode()

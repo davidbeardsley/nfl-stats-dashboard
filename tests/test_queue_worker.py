@@ -1,3 +1,4 @@
+import subprocess
 import unittest
 from pathlib import Path
 from subprocess import CompletedProcess
@@ -61,3 +62,45 @@ class QueueWorkerTests(unittest.TestCase):
         self.assertIsNotNone(job["finished_at"])
         self.assertEqual(0, job["last_exit_code"])
         self.assertEqual("done\n", job["last_stdout"])
+
+    def test_work_once_records_timeout_failures_distinctly(self) -> None:
+        connection = connect(self.db_path)
+        self.connections.append(connection)
+        job_id = create_job(
+            connection,
+            ["python", "-c", "import time; time.sleep(10)"],
+            max_retries=0,
+            timeout_seconds=2,
+        )
+
+        with mock.patch("queue_worker.subprocess.run") as run_mock:
+            run_mock.side_effect = subprocess.TimeoutExpired(
+                cmd=["python", "-c", "import time; time.sleep(10)"],
+                timeout=2,
+                output="partial stdout",
+                stderr="partial stderr",
+            )
+
+            result = work_once(str(self.db_path))
+
+        self.assertEqual(
+            {"processed": True, "job_id": job_id, "status": "failed"},
+            result,
+        )
+        job = get_job(connection, job_id)
+        self.assertIsNotNone(job)
+        assert job is not None
+        self.assertEqual("failed", job["status"])
+        self.assertIsNone(job["last_exit_code"])
+        self.assertEqual("partial stdout", job["last_stdout"])
+        self.assertEqual("partial stderr", job["last_stderr"])
+        self.assertEqual("Command timed out after 2 seconds", job["last_error"])
+
+        run_row = connection.execute(
+            "SELECT status, exit_code FROM job_runs WHERE job_id = ?",
+            (job_id,),
+        ).fetchone()
+        self.assertIsNotNone(run_row)
+        assert run_row is not None
+        self.assertEqual("timed_out", run_row["status"])
+        self.assertIsNone(run_row["exit_code"])
