@@ -28,9 +28,12 @@ from builder_infra.supabase_auth import (
     SupabaseAccessTokenStore,
 )
 from builder_infra.supabase_management import (
+    FREE_PROJECT_LIMIT,
     FREE_INSTANCE_SIZE,
     FREE_PLAN,
     SUPABASE_MANAGEMENT_API_URL,
+    SupabaseFreeTierCapacity,
+    SupabaseFreeTierLimitError,
     SupabaseManagementClient,
     SupabaseManagementError,
     SupabaseOrganization,
@@ -43,6 +46,7 @@ from builder_infra.supabase_management import (
 )
 
 __all__ = [
+    "FREE_PROJECT_LIMIT",
     "FREE_INSTANCE_SIZE",
     "FREE_PLAN",
     "InfrastructurePlan",
@@ -56,6 +60,8 @@ __all__ = [
     "SUPABASE_ACCESS_TOKEN_ENV",
     "SUPABASE_MANAGEMENT_API_URL",
     "SupabaseAccessToken",
+    "SupabaseFreeTierCapacity",
+    "SupabaseFreeTierLimitError",
     "SupabaseProvider",
     "SupabaseAccessTokenStore",
     "SupabaseBootstrapWorkspace",

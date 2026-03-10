@@ -11,10 +11,20 @@ SUPABASE_MANAGEMENT_API_URL = "https://api.supabase.com"
 FREE_PLAN = "free"
 FREE_INSTANCE_SIZE = "nano"
 ADMIN_ROLES = frozenset({"owner", "administrator"})
+FREE_PROJECT_LIMIT = 2
+NON_COUNTING_PROJECT_STATUSES = frozenset({"INACTIVE"})
 
 
 class SupabaseManagementError(RuntimeError):
     """Raised when Supabase management operations cannot be completed."""
+
+
+class SupabaseFreeTierLimitError(SupabaseManagementError):
+    """Raised when free-tier project capacity is unavailable."""
+
+    def __init__(self, reason: str, message: str):
+        super().__init__(message)
+        self.reason = reason
 
 
 @dataclass(frozen=True)
@@ -56,6 +66,17 @@ class SupabaseProject:
     ref: str | None = None
 
 
+@dataclass(frozen=True)
+class SupabaseFreeTierCapacity:
+    eligible_organization_ids: tuple[str, ...]
+    active_free_project_count: int
+    project_limit: int = FREE_PROJECT_LIMIT
+
+    @property
+    def remaining_project_slots(self) -> int:
+        return max(self.project_limit - self.active_free_project_count, 0)
+
+
 Transport = Callable[[str, str, dict[str, Any] | None, dict[str, str]], Any]
 
 
@@ -87,6 +108,14 @@ class SupabaseManagementClient:
         payload = self._request_json("POST", "/v1/organizations", {"name": name})
         return self._parse_organization(payload)
 
+    def allocate_free_project_organization(
+        self,
+        *,
+        create_name: str | None = None,
+    ) -> SupabaseOrganization:
+        self.ensure_free_project_capacity()
+        return self.choose_or_create_free_organization(create_name=create_name)
+
     def choose_or_create_free_organization(
         self,
         *,
@@ -113,6 +142,34 @@ class SupabaseManagementClient:
             )
         return detailed
 
+    def ensure_free_project_capacity(self) -> SupabaseFreeTierCapacity:
+        eligible_organizations = self._list_eligible_free_organizations()
+        if not eligible_organizations:
+            raise SupabaseFreeTierLimitError(
+                "no_eligible_organization_capacity",
+                "No eligible free Supabase organization is available for project creation",
+            )
+
+        eligible_ids = {organization.id for organization in eligible_organizations}
+        active_project_count = sum(
+            1
+            for project in self.list_projects()
+            if project.organization_id in eligible_ids
+            and project.status.upper() not in NON_COUNTING_PROJECT_STATUSES
+        )
+        capacity = SupabaseFreeTierCapacity(
+            eligible_organization_ids=tuple(
+                organization.id for organization in eligible_organizations
+            ),
+            active_free_project_count=active_project_count,
+        )
+        if capacity.remaining_project_slots <= 0:
+            raise SupabaseFreeTierLimitError(
+                "max_free_projects_reached",
+                "Supabase free-tier project limit reached for owner/administrator organizations",
+            )
+        return capacity
+
     def create_project(self, project: SupabaseProjectCreateRequest) -> SupabaseProject:
         payload = self._request_json(
             "POST",
@@ -126,6 +183,21 @@ class SupabaseManagementClient:
             },
         )
         return self._parse_project(payload)
+
+    def list_projects(self) -> list[SupabaseProject]:
+        payload = self._request_json("GET", "/v1/projects")
+        return [self._parse_project(item) for item in payload]
+
+    def _list_eligible_free_organizations(self) -> list[SupabaseOrganization]:
+        eligible_organizations = []
+        for organization in self.list_organizations():
+            detailed = self.get_organization(organization.slug)
+            if detailed.plan != FREE_PLAN:
+                continue
+            members = self.list_organization_members(organization.slug)
+            if any(member.is_admin for member in members):
+                eligible_organizations.append(detailed)
+        return eligible_organizations
 
     def _request_json(
         self, method: str, path: str, payload: dict[str, Any] | None = None

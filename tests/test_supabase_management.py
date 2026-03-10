@@ -1,6 +1,7 @@
 from builder_infra.supabase_management import (
     FREE_INSTANCE_SIZE,
     FREE_PLAN,
+    SupabaseFreeTierLimitError,
     SupabaseManagementClient,
     SupabaseManagementError,
     SupabaseProjectCreateRequest,
@@ -95,6 +96,120 @@ def test_choose_or_create_free_organization_raises_without_capacity_or_name():
         assert "No eligible free Supabase organization" in str(exc)
     else:
         raise AssertionError("Expected missing organization capacity to fail")
+
+
+def test_ensure_free_project_capacity_rejects_accounts_at_limit():
+    def transport(method, url, payload, headers):
+        if method == "GET" and url.endswith("/v1/organizations"):
+            return [{"id": "org-free", "slug": "free-org", "name": "Free Org"}]
+        if method == "GET" and url.endswith("/v1/organizations/free-org"):
+            return {
+                "id": "org-free",
+                "slug": "free-org",
+                "name": "Free Org",
+                "plan": FREE_PLAN,
+            }
+        if method == "GET" and url.endswith("/v1/organizations/free-org/members"):
+            return [
+                {
+                    "user_id": "user-1",
+                    "user_name": "Builder",
+                    "email": "builder@example.com",
+                    "role_name": "Owner",
+                }
+            ]
+        if method == "GET" and url.endswith("/v1/projects"):
+            return [
+                {
+                    "id": "project-1",
+                    "organization_id": "org-free",
+                    "name": "db-1",
+                    "region": "us-east-1",
+                    "status": "ACTIVE_HEALTHY",
+                    "ref": "ref-1",
+                },
+                {
+                    "id": "project-2",
+                    "organization_id": "org-free",
+                    "name": "db-2",
+                    "region": "us-east-1",
+                    "status": "ACTIVE_HEALTHY",
+                    "ref": "ref-2",
+                },
+            ]
+        raise AssertionError(f"Unexpected request: {method} {url}")
+
+    client = SupabaseManagementClient("token-123", transport=transport)
+
+    try:
+        client.ensure_free_project_capacity()
+    except SupabaseFreeTierLimitError as exc:
+        assert exc.reason == "max_free_projects_reached"
+    else:
+        raise AssertionError("Expected free-tier project limit failure")
+
+
+def test_ensure_free_project_capacity_rejects_missing_eligible_orgs():
+    def transport(method, url, payload, headers):
+        if method == "GET" and url.endswith("/v1/organizations"):
+            return [{"id": "org-paid", "slug": "paid-org", "name": "Paid Org"}]
+        if method == "GET" and url.endswith("/v1/organizations/paid-org"):
+            return {
+                "id": "org-paid",
+                "slug": "paid-org",
+                "name": "Paid Org",
+                "plan": "pro",
+            }
+        raise AssertionError(f"Unexpected request: {method} {url}")
+
+    client = SupabaseManagementClient("token-123", transport=transport)
+
+    try:
+        client.ensure_free_project_capacity()
+    except SupabaseFreeTierLimitError as exc:
+        assert exc.reason == "no_eligible_organization_capacity"
+    else:
+        raise AssertionError("Expected eligible organization capacity failure")
+
+
+def test_allocate_free_project_organization_skips_non_counting_projects():
+    def transport(method, url, payload, headers):
+        if method == "GET" and url.endswith("/v1/organizations"):
+            return [{"id": "org-free", "slug": "free-org", "name": "Free Org"}]
+        if method == "GET" and url.endswith("/v1/organizations/free-org"):
+            return {
+                "id": "org-free",
+                "slug": "free-org",
+                "name": "Free Org",
+                "plan": FREE_PLAN,
+            }
+        if method == "GET" and url.endswith("/v1/organizations/free-org/members"):
+            return [
+                {
+                    "user_id": "user-1",
+                    "user_name": "Builder",
+                    "email": "builder@example.com",
+                    "role_name": "Administrator",
+                }
+            ]
+        if method == "GET" and url.endswith("/v1/projects"):
+            return [
+                {
+                    "id": "project-1",
+                    "organization_id": "org-free",
+                    "name": "db-1",
+                    "region": "us-east-1",
+                    "status": "INACTIVE",
+                    "ref": "ref-1",
+                }
+            ]
+        raise AssertionError(f"Unexpected request: {method} {url}")
+
+    client = SupabaseManagementClient("token-123", transport=transport)
+
+    organization = client.allocate_free_project_organization()
+
+    assert organization.id == "org-free"
 
 
 def test_create_project_uses_explicit_free_tier_parameters():
