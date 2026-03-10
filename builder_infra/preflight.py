@@ -39,9 +39,8 @@ def run_preflight(
 
     registry = build_provider_registry()
     state_store = ProvisioningStateStore(state_path) if state_path else None
-    artifact_store = (
-        ProvisioningArtifactStore(state_path.parent) if state_path else None
-    )
+    artifact_store_root = state_path.parent if state_path else artifact_path.parent
+    artifact_store = ProvisioningArtifactStore(artifact_store_root)
     requests = []
     runtime_services = []
     reused_count = 0
@@ -97,10 +96,9 @@ def run_preflight(
     )
     builder_context_path = None
     builder_env_path = None
-    if artifact_store is not None:
-        builder_context_path, builder_env_path = artifact_store.write_builder_runtime(
-            runtime_services
-        )
+    builder_context_path, builder_env_path = artifact_store.write_builder_runtime(
+        runtime_services
+    )
     return PreflightResult(
         requires_provisioning=True,
         artifact_path=artifact_path,
