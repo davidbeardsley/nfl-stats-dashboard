@@ -14,4 +14,7 @@
 **Change:** Added a `lightweight-charts` container hook with mount, resize, and teardown handling, and swapped the chart placeholder for the managed chart surface.  **Result:** FAIL  **Commit:** f9c98c0
 
 ## Iteration 6 -- 2026-03-10 12:52:14 -04:00
-**Change:** Added deterministic seeded OHLCV generation and rendered synchronized candlestick and volume series from the active workspace symbol and interval.  **Result:** FAIL  **Commit:** PENDING
+**Change:** Added deterministic seeded OHLCV generation and rendered synchronized candlestick and volume series from the active workspace symbol and interval.  **Result:** FAIL  **Commit:** 2328463
+
+## Iteration 7 -- 2026-03-10 12:53:00 -04:00
+**Change:** Added shared chart interval definitions and toolbar interval controls that update the active workspace interval and chart header state.  **Result:** FAIL  **Commit:** PENDING

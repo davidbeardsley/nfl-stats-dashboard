@@ -105,6 +105,26 @@ input {
   padding: 0.65rem 0.9rem;
 }
 
+.interval-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.interval-strip__button {
+  border: 1px solid rgba(138, 160, 193, 0.2);
+  border-radius: 999px;
+  background: rgba(9, 16, 28, 0.94);
+  color: inherit;
+  cursor: pointer;
+  padding: 0.55rem 0.8rem;
+}
+
+.interval-strip__button--active {
+  border-color: rgba(77, 163, 255, 0.9);
+  background: rgba(77, 163, 255, 0.18);
+}
+
 .panel__meta,
 .toolbar__eyebrow {
   color: #8aa0c1;

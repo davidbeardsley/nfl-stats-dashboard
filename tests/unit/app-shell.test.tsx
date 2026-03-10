@@ -23,4 +23,14 @@ describe('App scaffold', () => {
     expect(screen.queryByLabelText('Watchlist')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Show Watchlist' })).toBeInTheDocument();
   });
+
+  it('switches the active chart interval from the toolbar', async () => {
+    const user = userEvent.setup();
+
+    renderWithProviders(<App />);
+
+    await user.click(screen.getByRole('button', { name: '1h' }));
+
+    expect(screen.getByText('1h seeded OHLCV')).toBeInTheDocument();
+  });
 });
