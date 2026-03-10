@@ -1,2 +1,6 @@
 /.builder-secrets/
 __pycache__/
+node_modules/
+dist/
+.env
+.env.local
