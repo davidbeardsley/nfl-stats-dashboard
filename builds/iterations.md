@@ -8,3 +8,48 @@
 **Change:** Checked off 19/21 spec items. Remaining 2 items (Vercel deploy + smoke test) require Supabase/Vercel access tokens not available in the environment.
 **Commit:** 9dfcc9e
 **Blocked:** `Frontend deployed to Vercel` and `Smoke test` items need SUPABASE_ACCESS_TOKEN and VERCEL_TOKEN environment variables.
+
+
+## Session 1 -- 2026-03-10 19:52:11 UTC
+**Duration:** 398.2s | **Exit:** 0 | **Checklist:** 19/21
+
+```
+Status summary:
+
+**19 of 21 items checked off.** All code is implemented:
+- Full Vite + React + TS + Tailwind project with Supabase integration
+- All 7 pages: Login, Register, Dashboard, Customers, CustomerDetail, Appointments, Services
+- Auth (Zustand store), CRUD hooks (TanStack Query), UI components (shadcn-style)
+- SQL schema with RLS policies in `supabase/schema.sql`
+- Responsive layout with mobile nav
+- Loading/error states on all data views
+- Vitest test suite
+
+**2 remaining items blocked** (no tokens available):
+- `Frontend deployed to Vercel (or equivalent) with a live public URL` -- needs `VERCEL_TOKEN`
+- `Smoke test` -- needs a live Supabase project with `SUPABASE_ACCESS_TOKEN`
+
+The framework will run `npx vitest run` next to validate the test suite passes. Waiting for test results in `builds/check_output.txt`.
+```
+
+## Session 2 -- 2026-03-10 20:00:00 UTC
+**Checklist:** 19/21
+**Status:** Still blocked on same 2 items. `VERCEL_TOKEN` and `SUPABASE_ACCESS_TOKEN` not available in environment. No `builds/check_output.txt` from framework yet (tests not run). No code changes needed — all application code is complete.
+
+
+## Session 2 -- 2026-03-10 19:53:17 UTC
+**Duration:** 48.9s | **Exit:** 0 | **Checklist:** 19/21
+
+```
+**Status: 19/21 complete, 2 items blocked.**
+
+The remaining items cannot be completed without:
+- `VERCEL_TOKEN` — to deploy frontend to Vercel
+- `SUPABASE_ACCESS_TOKEN` — to provision a live Supabase project for smoke testing
+
+All application code, tests, and infrastructure-as-code (SQL schema, RLS policies) are implemented. Once the tokens are provided, deployment and smoke testing can proceed.
+```
+
+## Session 3 -- 2026-03-10 20:10:00 UTC
+**Checklist:** 19/21
+**Status:** Still blocked on final 2 items. `VERCEL_TOKEN` and `SUPABASE_ACCESS_TOKEN` remain unset. No `builds/check_output.txt` produced by framework yet. No code changes — all application code complete.
