@@ -7,6 +7,8 @@ from builder_infra.providers import (
     build_provider_registry,
 )
 from builder_infra.preflight import PreflightResult, run_preflight
+from builder_infra.artifact_store import ProvisioningArtifactStore
+from builder_infra.redaction import REDACTED, redact_mapping, redact_secret
 from builder_infra.secret_store import LocalSecretStore
 from builder_infra.spec import (
     InfrastructurePlan,
@@ -56,9 +58,11 @@ __all__ = [
     "InfrastructureService",
     "LocalSecretStore",
     "PreflightResult",
+    "ProvisioningArtifactStore",
     "ProvisionedServiceRecord",
     "ProvisioningStateStore",
     "ProviderRegistry",
+    "REDACTED",
     "SUPABASE_ACCESS_TOKEN_ENV",
     "SUPABASE_MANAGEMENT_API_URL",
     "SupabaseAccessToken",
@@ -82,5 +86,7 @@ __all__ = [
     "create_fresh_bootstrap_workspace",
     "fingerprint_service",
     "parse_infrastructure_plan",
+    "redact_mapping",
+    "redact_secret",
     "run_preflight",
 ]

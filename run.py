@@ -23,6 +23,7 @@ from builder_infra import run_preflight
 
 ROOT = Path(__file__).resolve().parent
 BUILDS_DIR = ROOT / "builds"
+LOCAL_SECRETS_DIR = ROOT / ".builder-secrets"
 CLAUDE_CMD = r"C:\Users\david\AppData\Roaming\npm\claude.cmd"
 CODEX_CMD = r"C:\Users\david\AppData\Roaming\npm\codex.cmd"
 
@@ -214,7 +215,7 @@ def _run_checks(spec):
 def _run_infra_preflight(spec):
     """Resolve framework-managed infrastructure requirements before a session."""
     artifact_path = BUILDS_DIR / "infrastructure.preflight.json"
-    state_path = BUILDS_DIR / "infrastructure.state.json"
+    state_path = LOCAL_SECRETS_DIR / "infrastructure.state.json"
     result = run_preflight(spec, artifact_path, state_path)
     if not result.requires_provisioning:
         return result
