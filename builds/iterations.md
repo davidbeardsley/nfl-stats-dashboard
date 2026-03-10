@@ -17,4 +17,7 @@
 **Change:** Added deterministic seeded OHLCV generation and rendered synchronized candlestick and volume series from the active workspace symbol and interval.  **Result:** FAIL  **Commit:** 2328463
 
 ## Iteration 7 -- 2026-03-10 12:53:00 -04:00
-**Change:** Added shared chart interval definitions and toolbar interval controls that update the active workspace interval and chart header state.  **Result:** FAIL  **Commit:** PENDING
+**Change:** Added shared chart interval definitions and toolbar interval controls that update the active workspace interval and chart header state.  **Result:** FAIL  **Commit:** 0214098
+
+## Iteration 8 -- 2026-03-10 12:55:46 -04:00
+**Change:** Added workspace-level chart type state and controls so the main series can switch between candlestick, line, and area render modes while keeping the volume pane intact.  **Result:** FAIL  **Commit:** PENDING

@@ -33,4 +33,14 @@ describe('App scaffold', () => {
 
     expect(screen.getByText('1h seeded OHLCV')).toBeInTheDocument();
   });
+
+  it('switches the chart presentation mode', async () => {
+    const user = userEvent.setup();
+
+    renderWithProviders(<App />);
+
+    await user.click(screen.getByRole('button', { name: 'line' }));
+
+    expect(screen.getByRole('button', { name: 'line' })).toHaveAttribute('aria-pressed', 'true');
+  });
 });

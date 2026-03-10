@@ -6,18 +6,22 @@ import {
   CandlestickSeries,
   CrosshairMode,
   HistogramSeries,
+  LineSeries,
   createChart,
+  type AreaData,
   type CandlestickData,
   type HistogramData,
   type IChartApi,
+  type LineData,
   type UTCTimestamp,
 } from 'lightweight-charts';
 
 import { generateSeedBars } from '@/lib/data/market-data/seed-bars';
-import type { ChartInterval } from '@/lib/data/market-data/types';
+import type { ChartInterval, ChartSeriesType } from '@/lib/data/market-data/types';
 
 interface UseLightweightChartOptions {
   interval: ChartInterval;
+  seriesType: ChartSeriesType;
   symbol: string;
 }
 
@@ -80,18 +84,51 @@ export function useLightweightChart(
       time: bar.time as UTCTimestamp,
       value: bar.volume,
     }));
-    const candlestickSeries = chart.addSeries(
-      CandlestickSeries,
-      {
-        borderDownColor: '#f87171',
-        borderUpColor: '#34d399',
-        downColor: '#f87171',
-        wickDownColor: '#f87171',
-        wickUpColor: '#34d399',
-        upColor: '#34d399',
-      },
-      0,
-    );
+    const lineData: LineData<UTCTimestamp>[] = bars.map((bar) => ({
+      time: bar.time as UTCTimestamp,
+      value: bar.close,
+    }));
+    const areaData: AreaData<UTCTimestamp>[] = lineData;
+    if (options.seriesType === 'candlestick') {
+      const candlestickSeries = chart.addSeries(
+        CandlestickSeries,
+        {
+          borderDownColor: '#f87171',
+          borderUpColor: '#34d399',
+          downColor: '#f87171',
+          wickDownColor: '#f87171',
+          wickUpColor: '#34d399',
+          upColor: '#34d399',
+        },
+        0,
+      );
+
+      candlestickSeries.setData(candlestickData);
+    } else if (options.seriesType === 'line') {
+      const lineSeries = chart.addSeries(
+        LineSeries,
+        {
+          color: '#4da3ff',
+          lineWidth: 2,
+        },
+        0,
+      );
+
+      lineSeries.setData(lineData);
+    } else {
+      const areaSeries = chart.addSeries(
+        AreaSeries,
+        {
+          bottomColor: 'rgba(77, 163, 255, 0.03)',
+          lineColor: '#4da3ff',
+          lineWidth: 2,
+          topColor: 'rgba(77, 163, 255, 0.22)',
+        },
+        0,
+      );
+
+      areaSeries.setData(areaData);
+    }
     const volumeSeries = chart.addSeries(
       HistogramSeries,
       {
@@ -102,17 +139,7 @@ export function useLightweightChart(
       },
       1,
     );
-    const placeholderSeries = chart.addSeries(AreaSeries, {
-      bottomColor: 'rgba(77, 163, 255, 0.01)',
-      lineColor: '#4da3ff',
-      lineWidth: 2,
-      priceLineVisible: false,
-      topColor: 'rgba(77, 163, 255, 0.08)',
-      visible: false,
-    });
 
-    placeholderSeries.setData([]);
-    candlestickSeries.setData(candlestickData);
     volumeSeries.setData(volumeData);
     chart.timeScale().fitContent();
     resizeChart(chart, container);
@@ -131,5 +158,5 @@ export function useLightweightChart(
       window.removeEventListener('resize', handleWindowResize);
       chart.remove();
     };
-  }, [containerRef, options.interval, options.symbol]);
+  }, [containerRef, options.interval, options.seriesType, options.symbol]);
 }

@@ -133,6 +133,32 @@ input {
   text-transform: uppercase;
 }
 
+.panel__header > div:first-child {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.chart-type-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chart-type-switcher__button {
+  border: 1px solid rgba(138, 160, 193, 0.2);
+  border-radius: 999px;
+  background: rgba(9, 16, 28, 0.94);
+  color: inherit;
+  cursor: pointer;
+  padding: 0.5rem 0.75rem;
+  text-transform: capitalize;
+}
+
+.chart-type-switcher__button--active {
+  border-color: rgba(52, 211, 153, 0.8);
+  background: rgba(52, 211, 153, 0.16);
+}
+
 .toolbar h1 {
   margin: 0.25rem 0 0;
   font-size: 1.6rem;
