@@ -1,7 +1,7 @@
 import unittest
 from pathlib import Path
 
-from queue_store import connect
+from queue_store import connect, create_job, get_job
 
 
 class QueueStoreSchemaTests(unittest.TestCase):
@@ -56,3 +56,33 @@ class QueueStoreSchemaTests(unittest.TestCase):
             {"idx_jobs_status", "idx_job_runs_job_id_run_id"},
             indexes,
         )
+
+    def test_create_job_persists_required_job_fields(self) -> None:
+        connection = connect(self.db_path)
+        self.connections.append(connection)
+
+        job_id = create_job(
+            connection,
+            ["python", "-c", "print('hello')"],
+            max_retries=3,
+            timeout_seconds=45,
+        )
+
+        job = get_job(connection, job_id)
+
+        self.assertIsNotNone(job)
+        assert job is not None
+        self.assertEqual(job_id, job["job_id"])
+        self.assertEqual(["python", "-c", "print('hello')"], job["command_argv"])
+        self.assertEqual(3, job["max_retries"])
+        self.assertEqual(45, job["timeout_seconds"])
+        self.assertEqual("queued", job["status"])
+        self.assertEqual(0, job["attempt_count"])
+        self.assertIsNotNone(job["created_at"])
+        self.assertIsNotNone(job["updated_at"])
+        self.assertIsNone(job["started_at"])
+        self.assertIsNone(job["finished_at"])
+        self.assertIsNone(job["last_exit_code"])
+        self.assertIsNone(job["last_error"])
+        self.assertIsNone(job["last_stdout"])
+        self.assertIsNone(job["last_stderr"])
