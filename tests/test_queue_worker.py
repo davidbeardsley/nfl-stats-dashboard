@@ -4,7 +4,7 @@ from pathlib import Path
 from subprocess import CompletedProcess
 from unittest import mock
 
-from queue_store import connect, create_job, get_job
+from queue_store import connect, create_job, get_job, list_job_runs
 from queue_worker import work_once
 
 
@@ -62,6 +62,16 @@ class QueueWorkerTests(unittest.TestCase):
         self.assertIsNotNone(job["finished_at"])
         self.assertEqual(0, job["last_exit_code"])
         self.assertEqual("done\n", job["last_stdout"])
+        self.assertEqual("", job["last_stderr"])
+
+        runs = list_job_runs(connection, job_id)
+        self.assertEqual(1, len(runs))
+        self.assertEqual("succeeded", runs[0]["status"])
+        self.assertEqual(0, runs[0]["exit_code"])
+        self.assertEqual("done\n", runs[0]["stdout"])
+        self.assertEqual("", runs[0]["stderr"])
+        self.assertIsNotNone(runs[0]["started_at"])
+        self.assertIsNotNone(runs[0]["finished_at"])
 
     def test_work_once_records_timeout_failures_distinctly(self) -> None:
         connection = connect(self.db_path)

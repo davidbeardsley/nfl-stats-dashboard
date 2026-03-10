@@ -109,6 +109,20 @@ def get_job(connection: sqlite3.Connection, job_id: int) -> dict[str, object] | 
     return job
 
 
+def list_job_runs(connection: sqlite3.Connection, job_id: int) -> list[dict[str, object]]:
+    """Fetch all run attempts for a job in chronological order."""
+    rows = connection.execute(
+        """
+        SELECT *
+        FROM job_runs
+        WHERE job_id = ?
+        ORDER BY run_id ASC
+        """,
+        (job_id,),
+    ).fetchall()
+    return [dict(row) for row in rows]
+
+
 def utc_now() -> str:
     """Return a timezone-aware UTC timestamp string."""
     return datetime.now(UTC).isoformat()

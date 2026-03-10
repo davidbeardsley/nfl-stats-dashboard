@@ -14,7 +14,7 @@ Implement the user-facing tool as a standalone CLI with subcommands such as `sub
 - [x] `work --once` claims at most one eligible queued job, marks it running, executes it, and exits after updating the database.
 - [x] Worker execution enforces per-job timeout handling and records timeout failures distinctly from normal non-zero exit failures.
 - [x] Failed jobs are retried until the configured retry limit is exhausted, with each attempt appended to run history.
-- [ ] Successful jobs are marked terminal and preserve run metadata needed for later inspection.
+- [x] Successful jobs are marked terminal and preserve run metadata needed for later inspection.
 - [ ] `status <job_id>` returns the current persisted state for that job, including retry counters and latest run summary.
 - [ ] `history <job_id>` returns all attempts for that job in chronological order, including status, started/finished timestamps, exit code, and captured output/error fields.
 - [ ] Unit tests cover schema initialization, job submission, worker success path, worker retry path, timeout path, and CLI argument handling.
