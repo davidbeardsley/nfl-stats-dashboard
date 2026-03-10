@@ -10,7 +10,7 @@ Use a professional frontend stack: React 19, TypeScript 5, Vite 7, `lightweight-
 - [x] Create a Vite React TypeScript application scaffold with strict TypeScript, ESLint, and a maintainable src structure for app shell, features, charting, data adapters, state, UI primitives, and tests.
 - [x] Define package manifests and scripts for development, linting, typechecking, unit/integration testing, and production build output.
 - [x] Implement a desktop-first but mobile-tolerant application shell with top toolbar, symbol/search region, central chart workspace, collapsible side panels, and status/footer areas.
-- [ ] Implement a resizable multi-panel layout using `react-resizable-panels`, including persisted panel sizes and collapsed state across reloads.
+- [x] Implement a resizable multi-panel layout using `react-resizable-panels`, including persisted panel sizes and collapsed state across reloads.
 - [ ] Build a chart container around `lightweight-charts` with proper lifecycle management, resize handling, cleanup, and React-safe integration boundaries.
 - [ ] Render a primary candlestick series with realistic seeded OHLCV data and a synchronized volume pane beneath the price pane.
 - [ ] Support at least these chart intervals from a shared model: `1m`, `5m`, `15m`, `1h`, `4h`, `1D`.
