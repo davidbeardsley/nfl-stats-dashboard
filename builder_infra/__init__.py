@@ -24,6 +24,7 @@ from builder_infra.supabase_bootstrap import (
 )
 from builder_infra.supabase_auth import (
     SUPABASE_ACCESS_TOKEN_ENV,
+    SupabaseAccessToken,
     SupabaseAccessTokenStore,
 )
 
@@ -37,6 +38,7 @@ __all__ = [
     "ProvisioningStateStore",
     "ProviderRegistry",
     "SUPABASE_ACCESS_TOKEN_ENV",
+    "SupabaseAccessToken",
     "SupabaseProvider",
     "SupabaseAccessTokenStore",
     "SupabaseBootstrapWorkspace",
