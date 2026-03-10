@@ -9,7 +9,7 @@ Build this as a reusable infrastructure provisioning layer with a first-class Su
 - [x] Add a provider abstraction for infrastructure provisioning in Python, with Supabase implemented as the first provider and clear extension points for future services.
 - [x] Add a Supabase preflight step to the build loop in [`run.py`](D:/builder/run.py) that runs before builder sessions and only provisions when the active spec requires a hosted database.
 - [x] Keep provisioning idempotent: if a valid Supabase project and credential bundle already exist for the current build request, reuse them instead of creating duplicates.
-- [ ] Implement fresh-session Supabase account bootstrap that does not rely on existing browser sessions or stored cookies and can start from an empty local auth state.
+- [x] Implement fresh-session Supabase account bootstrap that does not rely on existing browser sessions or stored cookies and can start from an empty local auth state.
 - [ ] Use official Supabase authentication primitives for post-signup automation: obtain a personal access token, persist it securely for the local machine, and support `SUPABASE_ACCESS_TOKEN` for non-interactive commands.
 - [ ] Use official Supabase project provisioning interfaces to enumerate organizations, choose or create an eligible free-plan organization, and create a project with an explicit database password, region, and free-tier-safe instance selection.
 - [ ] Handle free-tier limits explicitly: detect when the account already has the maximum free projects or no eligible organization capacity, surface a precise failure reason, and stop before accidental paid-plan behavior.

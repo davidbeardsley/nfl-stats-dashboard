@@ -4,8 +4,13 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from pathlib import Path
 
 from builder_infra.spec import InfrastructureService
+from builder_infra.supabase_bootstrap import (
+    SupabaseBootstrapWorkspace,
+    create_fresh_bootstrap_workspace,
+)
 
 
 @dataclass(frozen=True)
@@ -43,6 +48,11 @@ class SupabaseProvider(InfrastructureProvider):
                 "provider='supabase' and type='database'"
             )
         return ProvisioningRequest(service=service)
+
+    def create_bootstrap_workspace(
+        self, root: Path, session_id: str
+    ) -> SupabaseBootstrapWorkspace:
+        return create_fresh_bootstrap_workspace(root, session_id)
 
 
 class ProviderRegistry:

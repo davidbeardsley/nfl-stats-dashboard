@@ -8,4 +8,7 @@
 **Change:** Added a framework-owned infrastructure preflight step that runs before builder sessions and writes a resolved provisioning manifest only when the spec requests a hosted database.  **Commit:** 5804dad
 
 ## Iteration 4 -- 2026-03-10 13:42:52 -04:00
-**Change:** Added an infrastructure state store and preflight reuse logic so matching ready Supabase bundles are treated as reusable instead of new provisioning requests.  **Commit:** PENDING
+**Change:** Added an infrastructure state store and preflight reuse logic so matching ready Supabase bundles are treated as reusable instead of new provisioning requests.  **Commit:** 5eeeb19
+
+## Iteration 5 -- 2026-03-10 13:43:44 -04:00
+**Change:** Added fresh-session Supabase bootstrap workspace helpers that always reset local browser auth state and never depend on existing cookies.  **Commit:** PENDING

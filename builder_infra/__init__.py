@@ -17,6 +17,10 @@ from builder_infra.state import (
     ProvisioningStateStore,
     fingerprint_service,
 )
+from builder_infra.supabase_bootstrap import (
+    SupabaseBootstrapWorkspace,
+    create_fresh_bootstrap_workspace,
+)
 
 __all__ = [
     "InfrastructurePlan",
@@ -27,7 +31,9 @@ __all__ = [
     "ProvisioningStateStore",
     "ProviderRegistry",
     "SupabaseProvider",
+    "SupabaseBootstrapWorkspace",
     "build_provider_registry",
+    "create_fresh_bootstrap_workspace",
     "fingerprint_service",
     "parse_infrastructure_plan",
     "run_preflight",
