@@ -7,7 +7,7 @@ The application should open into a polished trading workspace with a primary can
 Use a professional frontend stack: React 19, TypeScript 5, Vite 7, `lightweight-charts` 5.x as the chart engine, `@tanstack/react-query` for server-state/data synchronization, `zustand` for local workspace state, and `react-resizable-panels` for panel layout. Favor a modular chart domain layer over one large component.
 
 ## Success criteria
-- [ ] Create a Vite React TypeScript application scaffold with strict TypeScript, ESLint, and a maintainable src structure for app shell, features, charting, data adapters, state, UI primitives, and tests.
+- [x] Create a Vite React TypeScript application scaffold with strict TypeScript, ESLint, and a maintainable src structure for app shell, features, charting, data adapters, state, UI primitives, and tests.
 - [x] Define package manifests and scripts for development, linting, typechecking, unit/integration testing, and production build output.
 - [ ] Implement a desktop-first but mobile-tolerant application shell with top toolbar, symbol/search region, central chart workspace, collapsible side panels, and status/footer areas.
 - [ ] Implement a resizable multi-panel layout using `react-resizable-panels`, including persisted panel sizes and collapsed state across reloads.

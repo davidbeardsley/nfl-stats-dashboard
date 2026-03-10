@@ -1,0 +1,169 @@
+:root {
+  color: #d9e2f2;
+  background:
+    radial-gradient(circle at top, rgba(45, 74, 118, 0.45), transparent 40%),
+    linear-gradient(180deg, #07111f 0%, #02060d 100%);
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  min-height: 100vh;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+.app-shell {
+  display: grid;
+  min-height: 100vh;
+  grid-template-rows: auto 1fr auto;
+  gap: 1rem;
+  padding: 1rem;
+}
+
+.app-shell__toolbar,
+.app-shell__footer,
+.panel {
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(4, 9, 17, 0.84);
+  backdrop-filter: blur(14px);
+  border-radius: 18px;
+}
+
+.app-shell__toolbar {
+  padding: 1rem 1.25rem;
+}
+
+.app-shell__body {
+  display: grid;
+  grid-template-columns: 260px 1fr 300px;
+  gap: 1rem;
+  min-height: 0;
+}
+
+.app-shell__main,
+.app-shell__sidebar {
+  min-height: 0;
+}
+
+.panel {
+  height: 100%;
+  padding: 1rem;
+}
+
+.panel__header,
+.status-bar,
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.panel__meta,
+.toolbar__eyebrow {
+  color: #8aa0c1;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.toolbar h1 {
+  margin: 0.25rem 0 0;
+  font-size: 1.6rem;
+}
+
+.search-field {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 240px;
+}
+
+.search-field__label {
+  color: #8aa0c1;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.search-field input {
+  border: 1px solid rgba(138, 160, 193, 0.2);
+  border-radius: 999px;
+  background: rgba(9, 16, 28, 0.94);
+  color: inherit;
+  padding: 0.7rem 0.9rem;
+}
+
+.chart-workspace {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 1rem;
+}
+
+.chart-workspace__canvas {
+  min-height: 420px;
+  border-radius: 14px;
+  background:
+    linear-gradient(rgba(82, 113, 168, 0.14) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(82, 113, 168, 0.14) 1px, transparent 1px),
+    rgba(9, 16, 28, 0.85);
+  background-size: 28px 28px;
+}
+
+.watchlist {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.watchlist li + li {
+  margin-top: 0.75rem;
+}
+
+.status-bar {
+  padding: 0.9rem 1.25rem;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 1100px) {
+  .app-shell__body {
+    grid-template-columns: 220px 1fr;
+  }
+
+  .app-shell__body > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 720px) {
+  .app-shell {
+    padding: 0.75rem;
+  }
+
+  .app-shell__body,
+  .toolbar,
+  .status-bar {
+    grid-template-columns: 1fr;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .search-field {
+    min-width: 0;
+  }
+}
