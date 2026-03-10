@@ -225,6 +225,11 @@ def _run_infra_preflight(spec):
         f"{result.request_count} request(s), reused {result.reused_count}, "
         f"at {result.artifact_path}"
     )
+    if result.builder_context_path and result.builder_env_path:
+        print(
+            "    [infra] builder artifacts: "
+            f"{result.builder_context_path}, {result.builder_env_path}"
+        )
     return result
 
 
@@ -277,10 +282,19 @@ def build(spec_path, provider, max_turns, timeout, max_sessions, cooldown):
 
         print(f"\n  Session {session}/{max_sessions}  [{done}/{total} done]")
         _ensure_deps()
-        _run_infra_preflight(spec)
+        infra_result = _run_infra_preflight(spec)
         _run_checks(spec)
 
         parts = ["# Build Spec\n", spec]
+        if infra_result.requires_provisioning and infra_result.builder_context_path:
+            parts.append(
+                "\n\n# Framework Infrastructure Artifacts\n"
+                f"- Preflight manifest: {BUILDS_DIR / 'infrastructure.preflight.json'}\n"
+                f"- Resolved context JSON: {infra_result.builder_context_path}\n"
+                f"- Resolved env file: {infra_result.builder_env_path}\n"
+                "Use these framework-managed artifacts when database credentials are "
+                "needed."
+            )
         if iterations_path.exists():
             history = iterations_path.read_text(encoding="utf-8")
             if history.strip():

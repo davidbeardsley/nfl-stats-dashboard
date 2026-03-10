@@ -15,7 +15,7 @@ Build this as a reusable infrastructure provisioning layer with a first-class Su
 - [x] Handle free-tier limits explicitly: detect when the account already has the maximum free projects or no eligible organization capacity, surface a precise failure reason, and stop before accidental paid-plan behavior.
 - [x] Wait for project readiness and collect the full credential bundle required by downstream app builds: project ref, URL, database host, database password, API base URL, publishable/anon key, and service-role/secret key when available for server-side use.
 - [x] Persist provisioned infrastructure metadata and secrets outside committed source files, redact secrets from console/log output, and add/update ignore rules so generated credentials never enter git.
-- [ ] Generate a machine-readable local artifact for downstream steps, such as a dedicated builder env file and/or JSON state file, and make the builder prompts tell the agent where to find it.
+- [x] Generate a machine-readable local artifact for downstream steps, such as a dedicated builder env file and/or JSON state file, and make the builder prompts tell the agent where to find it.
 - [ ] Expose a narrow CLI or helper entrypoint for provisioning and status inspection so the behavior is testable outside the full interactive loop.
 - [ ] Update the planner/builder prompts so builds that require Supabase can request it deliberately, understand the produced artifact paths, and avoid trying to provision the same database manually inside the sandbox.
 - [ ] Extend `_ensure_deps()` with production-grade dependency bootstrap for the chosen automation stack and official Supabase tooling needed by the provisioning flow.

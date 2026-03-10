@@ -18,6 +18,8 @@ def test_preflight_skips_when_no_hosted_database_is_requested(tmp_path):
 
     assert result.requires_provisioning is False
     assert result.artifact_path is None
+    assert result.builder_context_path is None
+    assert result.builder_env_path is None
     assert result.request_count == 0
     assert result.reused_count == 0
     assert artifact_path.exists() is False
@@ -48,6 +50,8 @@ def test_preflight_writes_supabase_requests_for_required_database(tmp_path):
 
     assert result.requires_provisioning is True
     assert result.artifact_path == artifact_path
+    assert result.builder_context_path == tmp_path / "builder-infra.json"
+    assert result.builder_env_path == tmp_path / "builder-infra.env"
     assert result.request_count == 1
     assert result.reused_count == 0
 
@@ -64,9 +68,14 @@ def test_preflight_writes_supabase_requests_for_required_database(tmp_path):
                     "credentials": ["project_ref", "db_url"],
                     "config": {"region": "us-east-1"},
                 },
+                "resolved_artifacts": {},
+                "resolved_credentials": {},
             }
         ]
     }
+    runtime_payload = json.loads(result.builder_context_path.read_text(encoding="utf-8"))
+    assert runtime_payload["services"][0]["status"] == "pending"
+    assert result.builder_env_path.read_text(encoding="utf-8").strip() != ""
 
 
 def test_preflight_reuses_matching_state_records(tmp_path):
@@ -130,3 +139,8 @@ def test_preflight_reuses_matching_state_records(tmp_path):
 
     payload = json.loads(artifact_path.read_text(encoding="utf-8"))
     assert payload["services"][0]["mode"] == "reuse"
+    assert payload["services"][0]["resolved_credentials"]["project_ref"] == "proj_123"
+
+    runtime_payload = json.loads(result.builder_context_path.read_text(encoding="utf-8"))
+    assert runtime_payload["services"][0]["status"] == "ready"
+    assert runtime_payload["services"][0]["credentials"]["db_url"] == "postgres://db"
