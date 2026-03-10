@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from dataclasses import dataclass
 from typing import Any, Callable
 from urllib import error, request
@@ -13,6 +14,7 @@ FREE_INSTANCE_SIZE = "nano"
 ADMIN_ROLES = frozenset({"owner", "administrator"})
 FREE_PROJECT_LIMIT = 2
 NON_COUNTING_PROJECT_STATUSES = frozenset({"INACTIVE"})
+READY_PROJECT_STATUSES = frozenset({"ACTIVE_HEALTHY"})
 
 
 class SupabaseManagementError(RuntimeError):
@@ -64,6 +66,27 @@ class SupabaseProject:
     region: str
     status: str
     ref: str | None = None
+    database_host: str | None = None
+
+
+@dataclass(frozen=True)
+class SupabaseApiKey:
+    name: str
+    key: str
+    key_type: str
+
+
+@dataclass(frozen=True)
+class SupabaseProjectCredentials:
+    project_ref: str
+    url: str
+    api_base_url: str
+    database_host: str
+    database_password: str
+    publishable_key: str | None
+    anon_key: str | None
+    service_role_key: str | None
+    secret_key: str | None
 
 
 @dataclass(frozen=True)
@@ -188,6 +211,83 @@ class SupabaseManagementClient:
         payload = self._request_json("GET", "/v1/projects")
         return [self._parse_project(item) for item in payload]
 
+    def get_project(self, ref: str) -> SupabaseProject:
+        for project in self.list_projects():
+            if project.ref == ref:
+                return project
+        raise SupabaseManagementError(f"Supabase project '{ref}' was not found")
+
+    def list_project_api_keys(
+        self, ref: str, *, reveal: bool = True
+    ) -> list[SupabaseApiKey]:
+        reveal_value = "true" if reveal else "false"
+        payload = self._request_json(
+            "GET",
+            f"/v1/projects/{ref}/api-keys?reveal={reveal_value}",
+        )
+        return [self._parse_api_key(item) for item in payload]
+
+    def wait_for_project_ready(
+        self,
+        ref: str,
+        *,
+        max_attempts: int = 30,
+        poll_interval_seconds: float = 10.0,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> SupabaseProject:
+        last_project = None
+        for attempt in range(max_attempts):
+            project = self.get_project(ref)
+            last_project = project
+            if project.status.upper() in READY_PROJECT_STATUSES:
+                return project
+            if attempt + 1 < max_attempts:
+                sleep(poll_interval_seconds)
+
+        raise SupabaseManagementError(
+            f"Supabase project '{ref}' did not reach a ready state; "
+            f"last status was {last_project.status if last_project else 'unknown'}"
+        )
+
+    def collect_project_credentials(
+        self,
+        *,
+        ref: str,
+        database_password: str,
+        project: SupabaseProject | None = None,
+    ) -> SupabaseProjectCredentials:
+        resolved_project = project or self.get_project(ref)
+        api_keys = self.list_project_api_keys(ref, reveal=True)
+        publishable_key = None
+        anon_key = None
+        service_role_key = None
+        secret_key = None
+        for api_key in api_keys:
+            normalized_name = api_key.name.strip().lower()
+            if normalized_name == "anon":
+                anon_key = api_key.key
+            elif normalized_name == "publishable":
+                publishable_key = api_key.key
+            elif normalized_name == "service_role":
+                service_role_key = api_key.key
+            elif normalized_name == "secret":
+                secret_key = api_key.key
+
+        project_ref = resolved_project.ref or ref
+        project_url = f"https://{project_ref}.supabase.co"
+        database_host = resolved_project.database_host or f"db.{project_ref}.supabase.co"
+        return SupabaseProjectCredentials(
+            project_ref=project_ref,
+            url=project_url,
+            api_base_url=f"{project_url}/rest/v1",
+            database_host=database_host,
+            database_password=database_password,
+            publishable_key=publishable_key,
+            anon_key=anon_key,
+            service_role_key=service_role_key,
+            secret_key=secret_key,
+        )
+
     def _list_eligible_free_organizations(self) -> list[SupabaseOrganization]:
         eligible_organizations = []
         for organization in self.list_organizations():
@@ -264,6 +364,7 @@ class SupabaseManagementClient:
 
     @staticmethod
     def _parse_project(payload: dict[str, Any]) -> SupabaseProject:
+        database = payload.get("database", {})
         return SupabaseProject(
             id=str(payload["id"]),
             organization_id=str(payload["organization_id"]),
@@ -275,6 +376,19 @@ class SupabaseManagementClient:
                 if payload.get("ref") is not None
                 else None
             ),
+            database_host=(
+                str(database["host"])
+                if isinstance(database, dict) and database.get("host") is not None
+                else None
+            ),
+        )
+
+    @staticmethod
+    def _parse_api_key(payload: dict[str, Any]) -> SupabaseApiKey:
+        return SupabaseApiKey(
+            name=str(payload["name"]),
+            key=str(payload["api_key"]),
+            key_type=str(payload["type"]),
         )
 
 

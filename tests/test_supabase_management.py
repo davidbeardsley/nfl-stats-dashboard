@@ -253,6 +253,104 @@ def test_create_project_uses_explicit_free_tier_parameters():
     ]
 
 
+def test_wait_for_project_ready_polls_until_active_healthy():
+    responses = [
+        [
+            {
+                "id": "project-id",
+                "organization_id": "org-123",
+                "name": "builder-db",
+                "region": "us-east-1",
+                "status": "INACTIVE",
+                "ref": "abcd1234",
+            }
+        ],
+        [
+            {
+                "id": "project-id",
+                "organization_id": "org-123",
+                "name": "builder-db",
+                "region": "us-east-1",
+                "status": "ACTIVE_HEALTHY",
+                "ref": "abcd1234",
+                "database": {"host": "db.abcd1234.supabase.co"},
+            }
+        ],
+    ]
+    sleeps = []
+
+    def transport(method, url, payload, headers):
+        assert method == "GET"
+        assert url == "https://api.supabase.com/v1/projects"
+        return responses.pop(0)
+
+    client = SupabaseManagementClient("token-123", transport=transport)
+
+    project = client.wait_for_project_ready(
+        "abcd1234",
+        max_attempts=2,
+        poll_interval_seconds=0.5,
+        sleep=sleeps.append,
+    )
+
+    assert project.status == "ACTIVE_HEALTHY"
+    assert project.database_host == "db.abcd1234.supabase.co"
+    assert sleeps == [0.5]
+
+
+def test_collect_project_credentials_extracts_hosts_urls_and_keys():
+    def transport(method, url, payload, headers):
+        if method == "GET" and url == "https://api.supabase.com/v1/projects":
+            return [
+                {
+                    "id": "project-id",
+                    "organization_id": "org-123",
+                    "name": "builder-db",
+                    "region": "us-east-1",
+                    "status": "ACTIVE_HEALTHY",
+                    "ref": "abcd1234",
+                    "database": {"host": "db.abcd1234.supabase.co"},
+                }
+            ]
+        if (
+            method == "GET"
+            and url
+            == "https://api.supabase.com/v1/projects/abcd1234/api-keys?reveal=true"
+        ):
+            return [
+                {"name": "anon", "api_key": "anon-key", "type": "legacy"},
+                {
+                    "name": "service_role",
+                    "api_key": "service-role-key",
+                    "type": "legacy",
+                },
+                {
+                    "name": "publishable",
+                    "api_key": "publishable-key",
+                    "type": "public",
+                },
+                {"name": "secret", "api_key": "secret-key", "type": "secret"},
+            ]
+        raise AssertionError(f"Unexpected request: {method} {url}")
+
+    client = SupabaseManagementClient("token-123", transport=transport)
+
+    credentials = client.collect_project_credentials(
+        ref="abcd1234",
+        database_password="db-pass",
+    )
+
+    assert credentials.project_ref == "abcd1234"
+    assert credentials.url == "https://abcd1234.supabase.co"
+    assert credentials.api_base_url == "https://abcd1234.supabase.co/rest/v1"
+    assert credentials.database_host == "db.abcd1234.supabase.co"
+    assert credentials.database_password == "db-pass"
+    assert credentials.anon_key == "anon-key"
+    assert credentials.publishable_key == "publishable-key"
+    assert credentials.service_role_key == "service-role-key"
+    assert credentials.secret_key == "secret-key"
+
+
 def test_cli_commands_match_official_supabase_interfaces():
     project = SupabaseProjectCreateRequest(
         name="builder-db",
