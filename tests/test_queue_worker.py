@@ -104,3 +104,61 @@ class QueueWorkerTests(unittest.TestCase):
         assert run_row is not None
         self.assertEqual("timed_out", run_row["status"])
         self.assertIsNone(run_row["exit_code"])
+
+    def test_work_once_requeues_until_retry_limit_is_exhausted(self) -> None:
+        connection = connect(self.db_path)
+        self.connections.append(connection)
+        job_id = create_job(
+            connection,
+            ["python", "-c", "raise SystemExit(3)"],
+            max_retries=1,
+            timeout_seconds=5,
+        )
+
+        with mock.patch("queue_worker.subprocess.run") as run_mock:
+            run_mock.side_effect = [
+                CompletedProcess(
+                    args=["python", "-c", "raise SystemExit(3)"],
+                    returncode=3,
+                    stdout="",
+                    stderr="first attempt",
+                ),
+                CompletedProcess(
+                    args=["python", "-c", "raise SystemExit(3)"],
+                    returncode=3,
+                    stdout="",
+                    stderr="second attempt",
+                ),
+            ]
+
+            first_result = work_once(str(self.db_path))
+            second_result = work_once(str(self.db_path))
+
+        self.assertEqual(
+            {"processed": True, "job_id": job_id, "status": "queued"},
+            first_result,
+        )
+        self.assertEqual(
+            {"processed": True, "job_id": job_id, "status": "failed"},
+            second_result,
+        )
+
+        job = get_job(connection, job_id)
+        self.assertIsNotNone(job)
+        assert job is not None
+        self.assertEqual("failed", job["status"])
+        self.assertEqual(2, job["attempt_count"])
+        self.assertEqual(3, job["last_exit_code"])
+        self.assertEqual("second attempt", job["last_stderr"])
+
+        run_rows = connection.execute(
+            "SELECT attempt_number, status, stderr FROM job_runs WHERE job_id = ? ORDER BY run_id",
+            (job_id,),
+        ).fetchall()
+        self.assertEqual(
+            [
+                (1, "failed", "first attempt"),
+                (2, "failed", "second attempt"),
+            ],
+            [(row["attempt_number"], row["status"], row["stderr"]) for row in run_rows],
+        )

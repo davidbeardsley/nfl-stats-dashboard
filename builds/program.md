@@ -13,7 +13,7 @@ Implement the user-facing tool as a standalone CLI with subcommands such as `sub
 - [x] `submit` accepts a command payload plus optional retry and timeout settings, writes a queued job, and prints machine-readable JSON containing the new job id.
 - [x] `work --once` claims at most one eligible queued job, marks it running, executes it, and exits after updating the database.
 - [x] Worker execution enforces per-job timeout handling and records timeout failures distinctly from normal non-zero exit failures.
-- [ ] Failed jobs are retried until the configured retry limit is exhausted, with each attempt appended to run history.
+- [x] Failed jobs are retried until the configured retry limit is exhausted, with each attempt appended to run history.
 - [ ] Successful jobs are marked terminal and preserve run metadata needed for later inspection.
 - [ ] `status <job_id>` returns the current persisted state for that job, including retry counters and latest run summary.
 - [ ] `history <job_id>` returns all attempts for that job in chronological order, including status, started/finished timestamps, exit code, and captured output/error fields.

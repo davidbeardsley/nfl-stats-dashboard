@@ -81,7 +81,6 @@ def execute_job(connection, job: dict[str, Any]) -> dict[str, Any]:
         )
         finished_at = utc_now()
         run_status = "succeeded" if completed.returncode == 0 else "failed"
-        job_status = run_status
         error = (
             None
             if completed.returncode == 0
@@ -93,11 +92,12 @@ def execute_job(connection, job: dict[str, Any]) -> dict[str, Any]:
     except subprocess.TimeoutExpired as exc:
         finished_at = utc_now()
         run_status = "timed_out"
-        job_status = "failed"
         error = f"Command timed out after {job['timeout_seconds']} seconds"
         exit_code = None
         stdout = _coerce_output(exc.stdout)
         stderr = _coerce_output(exc.stderr)
+    should_retry = run_status != "succeeded" and job["attempt_number"] <= job["max_retries"]
+    job_status = "queued" if should_retry else ("succeeded" if run_status == "succeeded" else "failed")
 
     with connection:
         connection.execute(
@@ -109,7 +109,7 @@ def execute_job(connection, job: dict[str, Any]) -> dict[str, Any]:
             """,
             (
                 job_status,
-                finished_at,
+                None if should_retry else finished_at,
                 finished_at,
                 exit_code,
                 error,
