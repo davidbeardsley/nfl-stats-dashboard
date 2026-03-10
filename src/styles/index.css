@@ -145,7 +145,7 @@ input {
   gap: 1rem;
 }
 
-.chart-workspace__canvas {
+.chart-surface {
   min-height: 420px;
   border-radius: 14px;
   background:

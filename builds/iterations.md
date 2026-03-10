@@ -8,4 +8,7 @@
 **Change:** Added application-shell panel toggles and responsive shell behavior so the watchlist and order areas can collapse independently from the toolbar.  **Result:** FAIL  **Commit:** b59caf5
 
 ## Iteration 4 -- 2026-03-10 12:49:33 -04:00
-**Change:** Replaced the static workspace columns with `react-resizable-panels`, using autosaved panel sizes plus persisted collapsed sidebar state in local storage.  **Result:** FAIL  **Commit:** PENDING
+**Change:** Replaced the static workspace columns with `react-resizable-panels`, using autosaved panel sizes plus persisted collapsed sidebar state in local storage.  **Result:** FAIL  **Commit:** d34ae94
+
+## Iteration 5 -- 2026-03-10 12:50:39 -04:00
+**Change:** Added a `lightweight-charts` container hook with mount, resize, and teardown handling, and swapped the chart placeholder for the managed chart surface.  **Result:** FAIL  **Commit:** PENDING

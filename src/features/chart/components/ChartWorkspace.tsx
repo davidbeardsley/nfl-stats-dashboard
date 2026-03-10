@@ -1,3 +1,5 @@
+import { LightweightChartContainer } from '@/features/chart/components/LightweightChartContainer';
+
 export function ChartWorkspace() {
   return (
     <section
@@ -8,7 +10,7 @@ export function ChartWorkspace() {
         <span>Chart Workspace</span>
         <span className="panel__meta">Awaiting chart integration</span>
       </div>
-      <div className="chart-workspace__canvas" />
+      <LightweightChartContainer />
     </section>
   );
 }
