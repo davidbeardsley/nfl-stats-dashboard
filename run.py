@@ -10,17 +10,45 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import os
 import re
 import subprocess
 import sys
 import tempfile
 import time
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent
 BUILDS_DIR = ROOT / "builds"
+CLAUDE_CMD = r"C:\Users\david\AppData\Roaming\npm\claude.cmd"
+CODEX_CMD = r"C:\Users\david\AppData\Roaming\npm\codex.cmd"
+
+
+@dataclass(frozen=True)
+class InfrastructureService:
+    name: str
+    service_type: str
+    provider: str
+    required: bool
+    artifacts: tuple[str, ...] = ()
+    credentials: tuple[str, ...] = ()
+    config: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class InfrastructurePlan:
+    services: tuple[InfrastructureService, ...] = ()
+
+    @property
+    def requires_hosted_database(self) -> bool:
+        return any(
+            service.required and service.service_type == "database"
+            for service in self.services
+        )
 
 
 # -- Prompts ---------------------------------------------------------------
@@ -36,15 +64,31 @@ Before writing anything:
    (pip index versions, curl, gh search) to check what exists before
    deciding to build from scratch.
 
+Aim for production quality. Pick the best libraries and frameworks for
+the job -- not the easiest or most minimal. If the user says "build X",
+plan the version of X that a professional developer would ship, not a
+toy demo. Be ambitious in scope and use real tools (e.g. React not
+vanilla DOM, proper charting libraries not canvas hacks, TypeScript
+not plain JS). The checklist should be thorough.
+
 Then write a build spec to builds/program.md:
 
 # <Title>
 ## What to build
-## Success criteria   (checklist of `- [ ]` items, max 12, atomic)
+## Infrastructure    (JSON code block; use {"services": []} when nothing external is needed)
+## Success criteria   (checklist of `- [ ]` items, as many as needed, atomic)
 ## Constraints
 ## Files in scope
 ## Test command
 ## Notes              (paste real API snippets found during research)
+
+Infrastructure contract rules:
+- The `## Infrastructure` section must be valid JSON inside a fenced `json` block.
+- Use a top-level object with a `services` array.
+- Each service must include `name`, `type`, `provider`, and `required`.
+- For hosted databases, include `artifacts` and `credentials` arrays describing
+  exactly what the builder should receive from framework-managed provisioning.
+- Keep values machine-readable and concrete; do not use prose-only placeholders.
 
 Output ONLY the spec. No preamble.
 """
@@ -58,13 +102,22 @@ the spec. Read builds/iterations.md for what has already been tried.
 Protocol:
 1. Pick the next unchecked `- [ ]` item from the spec.
 2. Implement one atomic change.
-3. Run the test command from the spec.
-4. Pass -> git commit. Fail -> fix (3 tries) or revert.
-5. Log to builds/iterations.md:
+3. Git commit the change immediately. Do NOT run the test command --
+   the framework runs tests between sessions and writes results to
+   builds/check_output.txt. Read that file to see what failed.
+4. Log to builds/iterations.md:
    ## Iteration N -- <timestamp>
-   **Change:** ...  **Result:** PASS|FAIL  **Commit:** <sha>|REVERTED
-6. If all items checked, output BUILD COMPLETE.
-7. Otherwise go to step 1.
+   **Change:** ...  **Commit:** <sha>
+5. If all items checked, output BUILD COMPLETE.
+6. Otherwise go to step 1.
+
+If builds/check_output.txt shows failures, fix them before adding
+new features. Treat fixing test/build/lint errors as the current
+iteration's work.
+
+Dependency installation: Do NOT run `npm install`, `pip install`, or
+any package manager install commands. The framework handles all of
+that outside your environment.
 
 Rules: one change per commit. Never modify program.md except to check
 off completed items (- [ ] to - [x]). Match existing code style.
@@ -82,11 +135,11 @@ def dispatch(*, provider, system_prompt, task_prompt,
     system_file = None
 
     if provider == "codex":
-        cli = os.environ.get("CODEX_CMD", "codex")
+        cli = CODEX_CMD
         combined = system_prompt + "\n\n---\n\n" + task_prompt
         cmd = [cli, "exec", "--full-auto", "-C", str(ROOT)]
     else:
-        cli = os.environ.get("CLAUDE_CMD", "claude")
+        cli = CLAUDE_CMD
         combined = task_prompt
         try:
             with tempfile.NamedTemporaryFile(
@@ -139,6 +192,78 @@ def check_complete(spec):
     todo = len(re.findall(r"- \[ \]", spec))
     return done, done + todo
 
+
+def parse_infrastructure_plan(spec: str) -> InfrastructurePlan:
+    """Parse the structured infrastructure contract from builds/program.md."""
+    match = re.search(
+        r"^## Infrastructure\s*\n```json\s*\n(.*?)\n```",
+        spec,
+        re.MULTILINE | re.DOTALL,
+    )
+    if not match:
+        return InfrastructurePlan()
+
+    payload = json.loads(match.group(1))
+    services = payload.get("services", [])
+    if not isinstance(services, list):
+        raise ValueError("Infrastructure contract must contain a services array")
+
+    parsed_services = []
+    for index, service in enumerate(services, start=1):
+        if not isinstance(service, dict):
+            raise ValueError(f"Infrastructure service #{index} must be an object")
+
+        missing = [
+            key for key in ("name", "type", "provider", "required")
+            if key not in service
+        ]
+        if missing:
+            missing_keys = ", ".join(missing)
+            raise ValueError(
+                f"Infrastructure service #{index} missing required keys: "
+                f"{missing_keys}"
+            )
+
+        artifacts = service.get("artifacts", [])
+        credentials = service.get("credentials", [])
+        if not isinstance(artifacts, list) or not all(
+            isinstance(item, str) for item in artifacts
+        ):
+            raise ValueError(
+                f"Infrastructure service #{index} artifacts must be a string array"
+            )
+        if not isinstance(credentials, list) or not all(
+            isinstance(item, str) for item in credentials
+        ):
+            raise ValueError(
+                f"Infrastructure service #{index} credentials must be a string array"
+            )
+
+        parsed_services.append(
+            InfrastructureService(
+                name=str(service["name"]),
+                service_type=str(service["type"]),
+                provider=str(service["provider"]),
+                required=bool(service["required"]),
+                artifacts=tuple(artifacts),
+                credentials=tuple(credentials),
+                config={
+                    key: value
+                    for key, value in service.items()
+                    if key not in {
+                        "name",
+                        "type",
+                        "provider",
+                        "required",
+                        "artifacts",
+                        "credentials",
+                    }
+                },
+            )
+        )
+
+    return InfrastructurePlan(services=tuple(parsed_services))
+
 def tail(text, n=20):
     lines = text.strip().splitlines()
     return "\n".join(lines[-n:]) if len(lines) > n else text.strip()
@@ -147,6 +272,40 @@ SELF_PATH = Path(__file__).resolve()
 
 def _self_hash():
     return hashlib.md5(SELF_PATH.read_bytes()).hexdigest()
+
+def _ensure_deps():
+    """Install dependencies from manifest files (runs outside sandbox)."""
+    pkg = ROOT / "package.json"
+    req = ROOT / "requirements.txt"
+    if pkg.exists() and not (ROOT / "node_modules").exists():
+        print("    [deps] npm install ...")
+        subprocess.run(["npm.cmd", "install"], cwd=str(ROOT),
+                       capture_output=True, timeout=120)
+    if req.exists():
+        print("    [deps] pip install -r requirements.txt ...")
+        subprocess.run([sys.executable, "-m", "pip", "install", "-r",
+                        str(req)], cwd=str(ROOT),
+                       capture_output=True, timeout=120)
+
+def _run_checks(spec):
+    """Run test command outside sandbox, write results for builder to read."""
+    m = re.search(r"## Test command\s*\n`([^`]+)`", spec)
+    if not m:
+        return
+    cmd = m.group(1)
+    out_path = BUILDS_DIR / "check_output.txt"
+    print(f"    [check] {cmd}")
+    try:
+        proc = subprocess.run(
+            cmd, shell=True, cwd=str(ROOT), capture_output=True,
+            text=True, encoding="utf-8", errors="replace", timeout=180)
+        result = proc.stdout + "\n" + proc.stderr
+        status = "PASS" if proc.returncode == 0 else "FAIL"
+    except subprocess.TimeoutExpired:
+        result = "Timed out after 180s"
+        status = "FAIL"
+    out_path.write_text(f"Status: {status}\n\n{result[-3000:]}", encoding="utf-8")
+    print(f"    [check] {status}")
 
 
 # -- Plan ------------------------------------------------------------------
@@ -197,6 +356,8 @@ def build(spec_path, provider, max_turns, timeout, max_sessions, cooldown):
             return True
 
         print(f"\n  Session {session}/{max_sessions}  [{done}/{total} done]")
+        _ensure_deps()
+        _run_checks(spec)
 
         parts = ["# Build Spec\n", spec]
         if iterations_path.exists():
@@ -248,9 +409,9 @@ def main():
     parser = argparse.ArgumentParser(description="Autobuilder")
     parser.add_argument("--provider", default="codex",
                         choices=["codex", "claude"])
-    parser.add_argument("--max-sessions", type=int, default=10)
-    parser.add_argument("--max-turns", type=int, default=25)
-    parser.add_argument("--timeout", type=int, default=600)
+    parser.add_argument("--max-sessions", type=int, default=20)
+    parser.add_argument("--max-turns", type=int, default=50)
+    parser.add_argument("--timeout", type=int, default=1200)
     parser.add_argument("--cooldown", type=int, default=5)
     args = parser.parse_args()
 
