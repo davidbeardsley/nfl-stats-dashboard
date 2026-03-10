@@ -11,4 +11,7 @@
 **Change:** Added an infrastructure state store and preflight reuse logic so matching ready Supabase bundles are treated as reusable instead of new provisioning requests.  **Commit:** 5eeeb19
 
 ## Iteration 5 -- 2026-03-10 13:43:44 -04:00
-**Change:** Added fresh-session Supabase bootstrap workspace helpers that always reset local browser auth state and never depend on existing cookies.  **Commit:** PENDING
+**Change:** Added fresh-session Supabase bootstrap workspace helpers that always reset local browser auth state and never depend on existing cookies.  **Commit:** 3fe9a82
+
+## Iteration 6 -- 2026-03-10 13:45:10 -04:00
+**Change:** Added encrypted local Supabase access-token storage with `SUPABASE_ACCESS_TOKEN` resolution helpers as groundwork for the auth automation flow.  **Commit:** PENDING

@@ -7,6 +7,7 @@ from builder_infra.providers import (
     build_provider_registry,
 )
 from builder_infra.preflight import PreflightResult, run_preflight
+from builder_infra.secret_store import LocalSecretStore
 from builder_infra.spec import (
     InfrastructurePlan,
     InfrastructureService,
@@ -21,16 +22,23 @@ from builder_infra.supabase_bootstrap import (
     SupabaseBootstrapWorkspace,
     create_fresh_bootstrap_workspace,
 )
+from builder_infra.supabase_auth import (
+    SUPABASE_ACCESS_TOKEN_ENV,
+    SupabaseAccessTokenStore,
+)
 
 __all__ = [
     "InfrastructurePlan",
     "InfrastructureProvider",
     "InfrastructureService",
+    "LocalSecretStore",
     "PreflightResult",
     "ProvisionedServiceRecord",
     "ProvisioningStateStore",
     "ProviderRegistry",
+    "SUPABASE_ACCESS_TOKEN_ENV",
     "SupabaseProvider",
+    "SupabaseAccessTokenStore",
     "SupabaseBootstrapWorkspace",
     "build_provider_registry",
     "create_fresh_bootstrap_workspace",
