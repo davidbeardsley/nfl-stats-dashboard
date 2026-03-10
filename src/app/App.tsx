@@ -12,7 +12,9 @@ export function App() {
       chart={<ChartWorkspace />}
       footer={<StatusBar />}
       leftSidebar={<WatchlistPanel />}
+      leftSidebarName="Watchlist"
       rightSidebar={<OrderTicketPanel />}
+      rightSidebarName="Orders"
       toolbar={<SymbolSearchBar />}
     />
   );

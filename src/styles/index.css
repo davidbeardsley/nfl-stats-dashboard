@@ -61,6 +61,10 @@ input {
   min-height: 0;
 }
 
+.app-shell__sidebar--collapsed {
+  display: none;
+}
+
 .panel {
   height: 100%;
   padding: 1rem;
@@ -73,6 +77,26 @@ input {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
+}
+
+.toolbar {
+  flex-wrap: wrap;
+}
+
+.toolbar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-left: auto;
+}
+
+.toolbar__button {
+  border: 1px solid rgba(138, 160, 193, 0.26);
+  border-radius: 999px;
+  background: rgba(9, 16, 28, 0.94);
+  color: inherit;
+  cursor: pointer;
+  padding: 0.65rem 0.9rem;
 }
 
 .panel__meta,
@@ -145,7 +169,7 @@ input {
     grid-template-columns: 220px 1fr;
   }
 
-  .app-shell__body > :last-child {
+  .app-shell__body > :last-child:not(.app-shell__sidebar--collapsed) {
     grid-column: 1 / -1;
   }
 }
@@ -165,5 +189,9 @@ input {
 
   .search-field {
     min-width: 0;
+  }
+
+  .toolbar__actions {
+    margin-left: 0;
   }
 }
