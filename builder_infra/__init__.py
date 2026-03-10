@@ -6,6 +6,7 @@ from builder_infra.providers import (
     SupabaseProvider,
     build_provider_registry,
 )
+from builder_infra.preflight import PreflightResult, run_preflight
 from builder_infra.spec import (
     InfrastructurePlan,
     InfrastructureService,
@@ -16,8 +17,10 @@ __all__ = [
     "InfrastructurePlan",
     "InfrastructureProvider",
     "InfrastructureService",
+    "PreflightResult",
     "ProviderRegistry",
     "SupabaseProvider",
     "build_provider_registry",
     "parse_infrastructure_plan",
+    "run_preflight",
 ]

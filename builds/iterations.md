@@ -2,4 +2,7 @@
 **Change:** Added a structured infrastructure contract format for `builds/program.md`, plus parser/helpers and unit coverage for machine-readable infrastructure requirements.  **Commit:** c1f1839
 
 ## Iteration 2 -- 2026-03-10 13:39:51 -04:00
-**Change:** Added a dedicated infrastructure package with contract models, a provider registry, and Supabase registered as the first database provider.  **Commit:** PENDING
+**Change:** Added a dedicated infrastructure package with contract models, a provider registry, and Supabase registered as the first database provider.  **Commit:** c9c1bdb
+
+## Iteration 3 -- 2026-03-10 13:41:07 -04:00
+**Change:** Added a framework-owned infrastructure preflight step that runs before builder sessions and writes a resolved provisioning manifest only when the spec requests a hosted database.  **Commit:** PENDING

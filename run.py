@@ -19,6 +19,8 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+from builder_infra import run_preflight
+
 ROOT = Path(__file__).resolve().parent
 BUILDS_DIR = ROOT / "builds"
 CLAUDE_CMD = r"C:\Users\david\AppData\Roaming\npm\claude.cmd"
@@ -209,6 +211,20 @@ def _run_checks(spec):
     print(f"    [check] {status}")
 
 
+def _run_infra_preflight(spec):
+    """Resolve framework-managed infrastructure requirements before a session."""
+    artifact_path = BUILDS_DIR / "infrastructure.preflight.json"
+    result = run_preflight(spec, artifact_path)
+    if not result.requires_provisioning:
+        return result
+
+    print(
+        "    [infra] preflight prepared "
+        f"{result.request_count} request(s) at {result.artifact_path}"
+    )
+    return result
+
+
 # -- Plan ------------------------------------------------------------------
 
 def plan(request, provider, timeout):
@@ -258,6 +274,7 @@ def build(spec_path, provider, max_turns, timeout, max_sessions, cooldown):
 
         print(f"\n  Session {session}/{max_sessions}  [{done}/{total} done]")
         _ensure_deps()
+        _run_infra_preflight(spec)
         _run_checks(spec)
 
         parts = ["# Build Spec\n", spec]
