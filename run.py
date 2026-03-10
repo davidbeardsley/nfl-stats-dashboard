@@ -21,6 +21,21 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 BUILDS_DIR = ROOT / "builds"
+
+def _load_dotenv():
+    """Load .env file into os.environ (no dependencies)."""
+    env_file = ROOT / ".env"
+    if not env_file.exists():
+        return
+    for line in env_file.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, val = line.partition("=")
+        val = val.strip().strip("'\"")
+        os.environ.setdefault(key.strip(), val)
+
+_load_dotenv()
 CLAUDE_CMD = r"C:\Users\david\AppData\Roaming\npm\claude.cmd"
 CODEX_CMD = r"C:\Users\david\AppData\Roaming\npm\codex.cmd"
 
@@ -44,6 +59,11 @@ plan the version of X that a professional developer would ship, not a
 toy demo. Be ambitious in scope and use real tools (e.g. React not
 vanilla DOM, proper charting libraries not canvas hacks, TypeScript
 not plain JS). The checklist should be thorough.
+
+If the build needs external services (databases, auth, hosting, APIs),
+plan to use real free-tier providers (Supabase, Vercel, Cloudflare,
+etc). The builder has a dedicated email identity and can sign up for
+accounts autonomously. Do not avoid external services -- embrace them.
 
 Then write a build spec to builds/program.md:
 
@@ -83,6 +103,13 @@ iteration's work.
 Dependency installation: Do NOT run `npm install`, `pip install`, or
 any package manager install commands. The framework handles all of
 that outside your environment.
+
+Identity: You have a dedicated email and password available as
+environment variables BUILDER_EMAIL and BUILDER_EMAIL_PASSWORD.
+Use these to sign up for any free-tier services the build needs
+(Supabase, Vercel, Cloudflare, etc). Store obtained credentials
+(API keys, tokens, project URLs) in .env so future sessions can
+reuse them. Never commit .env to git.
 
 Rules: one change per commit. Never modify program.md except to check
 off completed items (- [ ] to - [x]). Match existing code style.
@@ -314,7 +341,10 @@ def main():
     print(f"  Provider:  {args.provider}")
     print(f"  Turns:     {args.max_turns}/session")
     print(f"  Sessions:  {args.max_sessions} max")
-    print(f"  Timeout:   {args.timeout}s\n")
+    print(f"  Timeout:   {args.timeout}s")
+    if os.environ.get("BUILDER_EMAIL"):
+        print(f"  Identity:  {os.environ['BUILDER_EMAIL']}")
+    print()
 
     start_hash = _self_hash()
 
