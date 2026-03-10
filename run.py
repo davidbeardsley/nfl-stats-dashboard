@@ -19,11 +19,8 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from builder_infra import run_preflight
-
 ROOT = Path(__file__).resolve().parent
 BUILDS_DIR = ROOT / "builds"
-LOCAL_SECRETS_DIR = ROOT / ".builder-secrets"
 CLAUDE_CMD = r"C:\Users\david\AppData\Roaming\npm\claude.cmd"
 CODEX_CMD = r"C:\Users\david\AppData\Roaming\npm\codex.cmd"
 
@@ -52,20 +49,11 @@ Then write a build spec to builds/program.md:
 
 # <Title>
 ## What to build
-## Infrastructure    (JSON code block; use {"services": []} when nothing external is needed)
 ## Success criteria   (checklist of `- [ ]` items, as many as needed, atomic)
 ## Constraints
 ## Files in scope
 ## Test command
 ## Notes              (paste real API snippets found during research)
-
-Infrastructure contract rules:
-- The `## Infrastructure` section must be valid JSON inside a fenced `json` block.
-- Use a top-level object with a `services` array.
-- Each service must include `name`, `type`, `provider`, and `required`.
-- For hosted databases, include `artifacts` and `credentials` arrays describing
-  exactly what the builder should receive from framework-managed provisioning.
-- Keep values machine-readable and concrete; do not use prose-only placeholders.
 
 Output ONLY the spec. No preamble.
 """
@@ -212,27 +200,6 @@ def _run_checks(spec):
     print(f"    [check] {status}")
 
 
-def _run_infra_preflight(spec):
-    """Resolve framework-managed infrastructure requirements before a session."""
-    artifact_path = BUILDS_DIR / "infrastructure.preflight.json"
-    state_path = LOCAL_SECRETS_DIR / "infrastructure.state.json"
-    result = run_preflight(spec, artifact_path, state_path)
-    if not result.requires_provisioning:
-        return result
-
-    print(
-        "    [infra] preflight prepared "
-        f"{result.request_count} request(s), reused {result.reused_count}, "
-        f"at {result.artifact_path}"
-    )
-    if result.builder_context_path and result.builder_env_path:
-        print(
-            "    [infra] builder artifacts: "
-            f"{result.builder_context_path}, {result.builder_env_path}"
-        )
-    return result
-
-
 # -- Plan ------------------------------------------------------------------
 
 def plan(request, provider, timeout):
@@ -282,19 +249,9 @@ def build(spec_path, provider, max_turns, timeout, max_sessions, cooldown):
 
         print(f"\n  Session {session}/{max_sessions}  [{done}/{total} done]")
         _ensure_deps()
-        infra_result = _run_infra_preflight(spec)
         _run_checks(spec)
 
         parts = ["# Build Spec\n", spec]
-        if infra_result.requires_provisioning and infra_result.builder_context_path:
-            parts.append(
-                "\n\n# Framework Infrastructure Artifacts\n"
-                f"- Preflight manifest: {BUILDS_DIR / 'infrastructure.preflight.json'}\n"
-                f"- Resolved context JSON: {infra_result.builder_context_path}\n"
-                f"- Resolved env file: {infra_result.builder_env_path}\n"
-                "Use these framework-managed artifacts when database credentials are "
-                "needed."
-            )
         if iterations_path.exists():
             history = iterations_path.read_text(encoding="utf-8")
             if history.strip():
