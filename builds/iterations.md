@@ -11,4 +11,7 @@
 **Change:** Replaced the static workspace columns with `react-resizable-panels`, using autosaved panel sizes plus persisted collapsed sidebar state in local storage.  **Result:** FAIL  **Commit:** d34ae94
 
 ## Iteration 5 -- 2026-03-10 12:50:39 -04:00
-**Change:** Added a `lightweight-charts` container hook with mount, resize, and teardown handling, and swapped the chart placeholder for the managed chart surface.  **Result:** FAIL  **Commit:** PENDING
+**Change:** Added a `lightweight-charts` container hook with mount, resize, and teardown handling, and swapped the chart placeholder for the managed chart surface.  **Result:** FAIL  **Commit:** f9c98c0
+
+## Iteration 6 -- 2026-03-10 12:52:14 -04:00
+**Change:** Added deterministic seeded OHLCV generation and rendered synchronized candlestick and volume series from the active workspace symbol and interval.  **Result:** FAIL  **Commit:** PENDING

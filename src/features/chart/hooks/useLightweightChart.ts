@@ -3,10 +3,23 @@ import type { RefObject } from 'react';
 
 import {
   AreaSeries,
+  CandlestickSeries,
   CrosshairMode,
+  HistogramSeries,
   createChart,
+  type CandlestickData,
+  type HistogramData,
   type IChartApi,
+  type UTCTimestamp,
 } from 'lightweight-charts';
+
+import { generateSeedBars } from '@/lib/data/market-data/seed-bars';
+import type { ChartInterval } from '@/lib/data/market-data/types';
+
+interface UseLightweightChartOptions {
+  interval: ChartInterval;
+  symbol: string;
+}
 
 function resizeChart(chart: IChartApi, container: HTMLDivElement) {
   chart.applyOptions({
@@ -15,7 +28,10 @@ function resizeChart(chart: IChartApi, container: HTMLDivElement) {
   });
 }
 
-export function useLightweightChart(containerRef: RefObject<HTMLDivElement | null>) {
+export function useLightweightChart(
+  containerRef: RefObject<HTMLDivElement | null>,
+  options: UseLightweightChartOptions,
+) {
   useEffect(() => {
     const container = containerRef.current;
 
@@ -51,14 +67,54 @@ export function useLightweightChart(containerRef: RefObject<HTMLDivElement | nul
       },
     });
 
+    const bars = generateSeedBars(options.symbol, options.interval);
+    const candlestickData: CandlestickData<UTCTimestamp>[] = bars.map((bar) => ({
+      close: bar.close,
+      high: bar.high,
+      low: bar.low,
+      open: bar.open,
+      time: bar.time as UTCTimestamp,
+    }));
+    const volumeData: HistogramData<UTCTimestamp>[] = bars.map((bar) => ({
+      color: bar.close >= bar.open ? 'rgba(52, 211, 153, 0.75)' : 'rgba(248, 113, 113, 0.75)',
+      time: bar.time as UTCTimestamp,
+      value: bar.volume,
+    }));
+    const candlestickSeries = chart.addSeries(
+      CandlestickSeries,
+      {
+        borderDownColor: '#f87171',
+        borderUpColor: '#34d399',
+        downColor: '#f87171',
+        wickDownColor: '#f87171',
+        wickUpColor: '#34d399',
+        upColor: '#34d399',
+      },
+      0,
+    );
+    const volumeSeries = chart.addSeries(
+      HistogramSeries,
+      {
+        color: 'rgba(77, 163, 255, 0.72)',
+        priceFormat: {
+          type: 'volume',
+        },
+      },
+      1,
+    );
     const placeholderSeries = chart.addSeries(AreaSeries, {
       bottomColor: 'rgba(77, 163, 255, 0.01)',
       lineColor: '#4da3ff',
       lineWidth: 2,
-      topColor: 'rgba(77, 163, 255, 0.18)',
+      priceLineVisible: false,
+      topColor: 'rgba(77, 163, 255, 0.08)',
+      visible: false,
     });
 
     placeholderSeries.setData([]);
+    candlestickSeries.setData(candlestickData);
+    volumeSeries.setData(volumeData);
+    chart.timeScale().fitContent();
     resizeChart(chart, container);
 
     const resizeObserver = typeof ResizeObserver === 'undefined'
@@ -75,5 +131,5 @@ export function useLightweightChart(containerRef: RefObject<HTMLDivElement | nul
       window.removeEventListener('resize', handleWindowResize);
       chart.remove();
     };
-  }, [containerRef]);
+  }, [containerRef, options.interval, options.symbol]);
 }

@@ -12,7 +12,7 @@ Use a professional frontend stack: React 19, TypeScript 5, Vite 7, `lightweight-
 - [x] Implement a desktop-first but mobile-tolerant application shell with top toolbar, symbol/search region, central chart workspace, collapsible side panels, and status/footer areas.
 - [x] Implement a resizable multi-panel layout using `react-resizable-panels`, including persisted panel sizes and collapsed state across reloads.
 - [x] Build a chart container around `lightweight-charts` with proper lifecycle management, resize handling, cleanup, and React-safe integration boundaries.
-- [ ] Render a primary candlestick series with realistic seeded OHLCV data and a synchronized volume pane beneath the price pane.
+- [x] Render a primary candlestick series with realistic seeded OHLCV data and a synchronized volume pane beneath the price pane.
 - [ ] Support at least these chart intervals from a shared model: `1m`, `5m`, `15m`, `1h`, `4h`, `1D`.
 - [ ] Support switching between candlestick, line, and area chart presentations without breaking indicator or overlay state.
 - [ ] Implement crosshair synchronization, visible range persistence, and live last-price updates in the chart header.
