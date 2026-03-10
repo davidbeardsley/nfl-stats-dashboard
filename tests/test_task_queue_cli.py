@@ -1,11 +1,25 @@
 import io
 import unittest
 from contextlib import redirect_stdout
+from pathlib import Path
 
 from task_queue import build_parser, main
+from queue_store import connect, get_job
 
 
 class TaskQueueCliTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.db_path = Path("test-task-queue-cli.db")
+        self.connections = []
+        if self.db_path.exists():
+            self.db_path.unlink()
+
+    def tearDown(self) -> None:
+        for connection in self.connections:
+            connection.close()
+        if self.db_path.exists():
+            self.db_path.unlink()
+
     def test_parser_exposes_expected_subcommands(self) -> None:
         parser = build_parser()
 
@@ -48,7 +62,42 @@ class TaskQueueCliTests(unittest.TestCase):
         stdout = io.StringIO()
 
         with redirect_stdout(stdout):
-            exit_code = main(["work", "--once"])
+            exit_code = main(["--db-path", str(self.db_path), "work", "--once"])
 
         self.assertEqual(0, exit_code)
         self.assertIn('"command": "work"', stdout.getvalue())
+
+    def test_submit_persists_job_and_prints_job_id_json(self) -> None:
+        stdout = io.StringIO()
+
+        with redirect_stdout(stdout):
+            exit_code = main(
+                [
+                    "--db-path",
+                    str(self.db_path),
+                    "submit",
+                    "--max-retries",
+                    "2",
+                    "--timeout-seconds",
+                    "30",
+                    "--",
+                    "python",
+                    "-c",
+                    "print('queued')",
+                ]
+            )
+
+        self.assertEqual(0, exit_code)
+        payload = stdout.getvalue().strip()
+        self.assertRegex(payload, r'^\{"job_id": \d+\}$')
+
+        connection = connect(self.db_path)
+        self.connections.append(connection)
+        job = get_job(connection, 1)
+
+        self.assertIsNotNone(job)
+        assert job is not None
+        self.assertEqual(["python", "-c", "print('queued')"], job["command_argv"])
+        self.assertEqual(2, job["max_retries"])
+        self.assertEqual(30, job["timeout_seconds"])
+        self.assertEqual("queued", job["status"])

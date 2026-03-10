@@ -6,13 +6,24 @@ import argparse
 import json
 from collections.abc import Sequence
 
+from queue_store import connect, create_job
+
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="SQLite-backed task queue CLI")
+    parser.add_argument(
+        "--db-path",
+        default="task_queue.db",
+        help="Path to the SQLite database file",
+    )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     submit_parser = subparsers.add_parser("submit", help="Enqueue a command job")
-    submit_parser.add_argument("argv", nargs="+", help="Command argv to enqueue")
+    submit_parser.add_argument(
+        "argv",
+        nargs=argparse.REMAINDER,
+        help="Command argv to enqueue; separate with -- to preserve flags",
+    )
     submit_parser.add_argument(
         "--max-retries",
         type=int,
@@ -61,12 +72,22 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 def handle_submit(args: argparse.Namespace) -> dict[str, object]:
-    return {
-        "command": "submit",
-        "argv": list(args.argv),
-        "max_retries": args.max_retries,
-        "timeout_seconds": args.timeout_seconds,
-    }
+    command_argv = list(args.argv)
+    if command_argv[:1] == ["--"]:
+        command_argv = command_argv[1:]
+    if not command_argv:
+        raise SystemExit("submit requires a command argv after --")
+    connection = connect(args.db_path)
+    try:
+        job_id = create_job(
+            connection,
+            command_argv,
+            max_retries=args.max_retries,
+            timeout_seconds=args.timeout_seconds,
+        )
+    finally:
+        connection.close()
+    return {"job_id": job_id}
 
 
 def handle_status(args: argparse.Namespace) -> dict[str, object]:

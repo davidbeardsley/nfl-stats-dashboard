@@ -10,7 +10,7 @@ Implement the user-facing tool as a standalone CLI with subcommands such as `sub
 - [x] A SQLite job store exists with schema creation on first use and separate tables for job state and run history.
 - [x] Jobs persist enough data to resume after process restarts, including command argv, retry limit, timeout, status, timestamps, and latest error/result summary.
 - [x] The CLI exposes `submit`, `status`, `history`, and `work` subcommands via argparse and each subcommand has usable `--help` output.
-- [ ] `submit` accepts a command payload plus optional retry and timeout settings, writes a queued job, and prints machine-readable JSON containing the new job id.
+- [x] `submit` accepts a command payload plus optional retry and timeout settings, writes a queued job, and prints machine-readable JSON containing the new job id.
 - [ ] `work --once` claims at most one eligible queued job, marks it running, executes it, and exits after updating the database.
 - [ ] Worker execution enforces per-job timeout handling and records timeout failures distinctly from normal non-zero exit failures.
 - [ ] Failed jobs are retried until the configured retry limit is exhausted, with each attempt appended to run history.
