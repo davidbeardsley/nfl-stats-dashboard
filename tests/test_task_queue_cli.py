@@ -65,7 +65,7 @@ class TaskQueueCliTests(unittest.TestCase):
             exit_code = main(["--db-path", str(self.db_path), "work", "--once"])
 
         self.assertEqual(0, exit_code)
-        self.assertIn('"command": "work"', stdout.getvalue())
+        self.assertEqual('{"processed": false}\n', stdout.getvalue())
 
     def test_submit_persists_job_and_prints_job_id_json(self) -> None:
         stdout = io.StringIO()

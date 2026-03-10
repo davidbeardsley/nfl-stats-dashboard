@@ -7,6 +7,7 @@ import json
 from collections.abc import Sequence
 
 from queue_store import connect, create_job
+from queue_worker import work_once, work_poll
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -99,11 +100,10 @@ def handle_history(args: argparse.Namespace) -> dict[str, object]:
 
 
 def handle_work(args: argparse.Namespace) -> dict[str, object]:
-    return {
-        "command": "work",
-        "once": args.once,
-        "poll_interval": args.poll_interval,
-    }
+    if args.once:
+        return work_once(args.db_path)
+    work_poll(args.db_path, args.poll_interval)
+    return {"processed": False}
 
 
 if __name__ == "__main__":
