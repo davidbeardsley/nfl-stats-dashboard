@@ -32,8 +32,8 @@ vi.mock('@/lib/supabase', () => ({
 }))
 
 // Reset auth store before each test
-beforeEach(() => {
-  const { useAuth } = require('@/hooks/useAuth')
+beforeEach(async () => {
+  const { useAuth } = await import('@/hooks/useAuth')
   useAuth.setState({ user: null, loading: false })
 })
 
@@ -53,7 +53,7 @@ function renderWithProviders(ui: React.ReactElement, { route = '/' } = {}) {
 describe('Login Page', () => {
   it('renders sign in form', () => {
     renderWithProviders(<Login />)
-    expect(screen.getByText('Sign In')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /sign in/i })).toBeInTheDocument()
     expect(screen.getByLabelText('Email')).toBeInTheDocument()
     expect(screen.getByLabelText('Password')).toBeInTheDocument()
   })
@@ -67,7 +67,7 @@ describe('Login Page', () => {
 describe('Register Page', () => {
   it('renders registration form', () => {
     renderWithProviders(<Register />)
-    expect(screen.getByText('Create Account')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /create account/i })).toBeInTheDocument()
     expect(screen.getByLabelText('Salon Name')).toBeInTheDocument()
     expect(screen.getByLabelText('Owner Name')).toBeInTheDocument()
     expect(screen.getByLabelText('Email')).toBeInTheDocument()
