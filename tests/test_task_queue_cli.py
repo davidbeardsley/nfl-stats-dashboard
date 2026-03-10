@@ -128,3 +128,36 @@ class TaskQueueCliTests(unittest.TestCase):
         self.assertEqual("queued", payload["status"])
         self.assertEqual(0, payload["attempt_count"])
         self.assertIsNone(payload["last_error"])
+
+    def test_history_returns_all_attempts_in_chronological_order(self) -> None:
+        connection = connect(self.db_path)
+        self.connections.append(connection)
+        job_id = create_job(
+            connection,
+            ["python", "-c", "raise SystemExit(2)"],
+            max_retries=1,
+            timeout_seconds=10,
+        )
+
+        with redirect_stdout(io.StringIO()):
+            main(["--db-path", str(self.db_path), "work", "--once"])
+        with redirect_stdout(io.StringIO()):
+            main(["--db-path", str(self.db_path), "work", "--once"])
+
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            exit_code = main(
+                ["--db-path", str(self.db_path), "history", str(job_id)]
+            )
+
+        self.assertEqual(0, exit_code)
+        payload = json.loads(stdout.getvalue())
+        self.assertEqual(job_id, payload["job_id"])
+        self.assertEqual(2, len(payload["runs"]))
+        self.assertEqual([1, 2], [run["attempt_number"] for run in payload["runs"]])
+        self.assertEqual(
+            ["failed", "failed"],
+            [run["status"] for run in payload["runs"]],
+        )
+        self.assertTrue(all("started_at" in run for run in payload["runs"]))
+        self.assertTrue(all("finished_at" in run for run in payload["runs"]))

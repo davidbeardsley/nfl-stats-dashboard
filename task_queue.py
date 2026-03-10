@@ -6,7 +6,7 @@ import argparse
 import json
 from collections.abc import Sequence
 
-from queue_store import connect, create_job, get_job
+from queue_store import connect, create_job, get_job, list_job_runs
 from queue_worker import work_once, work_poll
 
 
@@ -103,7 +103,12 @@ def handle_status(args: argparse.Namespace) -> dict[str, object]:
 
 
 def handle_history(args: argparse.Namespace) -> dict[str, object]:
-    return {"command": "history", "job_id": args.job_id}
+    connection = connect(args.db_path)
+    try:
+        runs = list_job_runs(connection, args.job_id)
+    finally:
+        connection.close()
+    return {"job_id": args.job_id, "runs": runs}
 
 
 def handle_work(args: argparse.Namespace) -> dict[str, object]:

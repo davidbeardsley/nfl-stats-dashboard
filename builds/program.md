@@ -16,7 +16,7 @@ Implement the user-facing tool as a standalone CLI with subcommands such as `sub
 - [x] Failed jobs are retried until the configured retry limit is exhausted, with each attempt appended to run history.
 - [x] Successful jobs are marked terminal and preserve run metadata needed for later inspection.
 - [x] `status <job_id>` returns the current persisted state for that job, including retry counters and latest run summary.
-- [ ] `history <job_id>` returns all attempts for that job in chronological order, including status, started/finished timestamps, exit code, and captured output/error fields.
+- [x] `history <job_id>` returns all attempts for that job in chronological order, including status, started/finished timestamps, exit code, and captured output/error fields.
 - [ ] Unit tests cover schema initialization, job submission, worker success path, worker retry path, timeout path, and CLI argument handling.
 - [ ] `TOOLS.md` is updated to list the new standalone queue CLI tool.
 
