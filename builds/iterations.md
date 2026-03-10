@@ -1,2 +1,5 @@
 ## Iteration 1 -- 2026-03-10 13:37:40 -04:00
-**Change:** Added a structured infrastructure contract format for `builds/program.md`, plus parser/helpers and unit coverage for machine-readable infrastructure requirements.  **Commit:** PENDING
+**Change:** Added a structured infrastructure contract format for `builds/program.md`, plus parser/helpers and unit coverage for machine-readable infrastructure requirements.  **Commit:** c1f1839
+
+## Iteration 2 -- 2026-03-10 13:39:51 -04:00
+**Change:** Added a dedicated infrastructure package with contract models, a provider registry, and Supabase registered as the first database provider.  **Commit:** PENDING

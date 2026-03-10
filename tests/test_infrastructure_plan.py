@@ -1,4 +1,4 @@
-from run import InfrastructurePlan, parse_infrastructure_plan
+from builder_infra.spec import InfrastructurePlan, parse_infrastructure_plan
 
 
 def test_parse_infrastructure_plan_defaults_to_empty_when_section_missing():

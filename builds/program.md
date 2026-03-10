@@ -6,7 +6,7 @@ Build this as a reusable infrastructure provisioning layer with a first-class Su
 
 ## Success criteria
 - [x] Add a structured infrastructure planning contract so `builds/program.md` can declare when a build requires an external database and what credentials/artifacts the builder expects to receive.
-- [ ] Add a provider abstraction for infrastructure provisioning in Python, with Supabase implemented as the first provider and clear extension points for future services.
+- [x] Add a provider abstraction for infrastructure provisioning in Python, with Supabase implemented as the first provider and clear extension points for future services.
 - [ ] Add a Supabase preflight step to the build loop in [`run.py`](D:/builder/run.py) that runs before builder sessions and only provisions when the active spec requires a hosted database.
 - [ ] Keep provisioning idempotent: if a valid Supabase project and credential bundle already exist for the current build request, reuse them instead of creating duplicates.
 - [ ] Implement fresh-session Supabase account bootstrap that does not rely on existing browser sessions or stored cookies and can start from an empty local auth state.
