@@ -214,13 +214,15 @@ def _run_checks(spec):
 def _run_infra_preflight(spec):
     """Resolve framework-managed infrastructure requirements before a session."""
     artifact_path = BUILDS_DIR / "infrastructure.preflight.json"
-    result = run_preflight(spec, artifact_path)
+    state_path = BUILDS_DIR / "infrastructure.state.json"
+    result = run_preflight(spec, artifact_path, state_path)
     if not result.requires_provisioning:
         return result
 
     print(
         "    [infra] preflight prepared "
-        f"{result.request_count} request(s) at {result.artifact_path}"
+        f"{result.request_count} request(s), reused {result.reused_count}, "
+        f"at {result.artifact_path}"
     )
     return result
 

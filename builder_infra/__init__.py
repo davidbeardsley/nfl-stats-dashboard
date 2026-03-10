@@ -12,15 +12,23 @@ from builder_infra.spec import (
     InfrastructureService,
     parse_infrastructure_plan,
 )
+from builder_infra.state import (
+    ProvisionedServiceRecord,
+    ProvisioningStateStore,
+    fingerprint_service,
+)
 
 __all__ = [
     "InfrastructurePlan",
     "InfrastructureProvider",
     "InfrastructureService",
     "PreflightResult",
+    "ProvisionedServiceRecord",
+    "ProvisioningStateStore",
     "ProviderRegistry",
     "SupabaseProvider",
     "build_provider_registry",
+    "fingerprint_service",
     "parse_infrastructure_plan",
     "run_preflight",
 ]
