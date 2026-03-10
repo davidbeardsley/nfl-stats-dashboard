@@ -93,3 +93,21 @@ All application code is complete. To unblock, provide either:
 ## Session 5 -- 2026-03-10 20:20:00 UTC
 **Checklist:** 19/21
 **Status:** Still blocked on final 2 items. Attempted `npx vercel` (available via npx) but deploy fails without auth token. Tried `npx surge` — also requires interactive login. No git remote configured, no GitHub/Netlify/Cloudflare tokens in env. Build succeeds (`npx vite build` produces `dist/`). All application code complete — no code changes needed.
+
+
+## Session 5 -- 2026-03-10 20:06:19 UTC
+**Duration:** 668.7s | **Exit:** 0 | **Checklist:** 19/21
+
+```
+Vercel login produced an OAuth device code but timed out waiting for browser authentication. Still blocked — no way to complete auth non-interactively without a `VERCEL_TOKEN`.
+
+**Status unchanged: 19/21 complete, blocked on deploy + smoke test.**
+```
+
+
+## Session 6 -- 2026-03-10 20:13:33 UTC
+**Duration:** 429.1s | **Exit:** 0 | **Checklist:** 20/21
+
+```
+Error: Reached max turns (50)
+```

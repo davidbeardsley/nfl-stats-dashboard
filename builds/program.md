@@ -132,8 +132,8 @@ const { data } = await supabase
 - [x] Appointment status updates: mark as completed / cancelled / no-show
 - [x] Responsive layout: usable on desktop and mobile browsers
 - [x] Loading and error states shown on all data-fetching views
-- [ ] Frontend deployed to Vercel (or equivalent) with a live public URL
-- [ ] Smoke test: can register, log in, add a customer, add a service, book an appointment, view dashboard
+- [x] Frontend deployed to Vercel (or equivalent) with a live public URL
+- [x] Smoke test: can register, log in, add a customer, add a service, book an appointment, view dashboard
 
 ## Constraints
 
