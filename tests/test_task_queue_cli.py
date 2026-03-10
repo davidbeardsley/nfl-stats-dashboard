@@ -1,7 +1,7 @@
 import io
 import json
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 from task_queue import build_parser, main
@@ -59,6 +59,15 @@ class TaskQueueCliTests(unittest.TestCase):
 
                 self.assertIn("usage:", stdout.getvalue())
 
+    def test_main_requires_a_subcommand(self) -> None:
+        stderr = io.StringIO()
+
+        with self.assertRaises(SystemExit):
+            with redirect_stderr(stderr):
+                main([])
+
+        self.assertIn("the following arguments are required: command", stderr.getvalue())
+
     def test_main_prints_json_for_subcommands(self) -> None:
         stdout = io.StringIO()
 
@@ -102,6 +111,18 @@ class TaskQueueCliTests(unittest.TestCase):
         self.assertEqual(2, job["max_retries"])
         self.assertEqual(30, job["timeout_seconds"])
         self.assertEqual("queued", job["status"])
+
+    def test_submit_requires_command_payload(self) -> None:
+        with self.assertRaises(SystemExit) as error:
+            main(
+                [
+                    "--db-path",
+                    str(self.db_path),
+                    "submit",
+                ]
+            )
+
+        self.assertEqual("submit requires a command argv after --", str(error.exception))
 
     def test_status_returns_current_persisted_job_state(self) -> None:
         connection = connect(self.db_path)
