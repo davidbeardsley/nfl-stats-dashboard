@@ -1,0 +1,169 @@
+from builder_infra.supabase_management import (
+    FREE_INSTANCE_SIZE,
+    FREE_PLAN,
+    SupabaseManagementClient,
+    SupabaseManagementError,
+    SupabaseProjectCreateRequest,
+    build_supabase_org_create_command,
+    build_supabase_orgs_list_command,
+    build_supabase_projects_create_command,
+)
+
+
+def test_choose_or_create_free_organization_prefers_existing_admin_org():
+    calls = []
+
+    def transport(method, url, payload, headers):
+        calls.append((method, url, payload, headers["Authorization"]))
+        if url.endswith("/v1/organizations"):
+            return [
+                {"id": "org-pro", "slug": "paid-org", "name": "Paid Org"},
+                {"id": "org-free", "slug": "free-org", "name": "Free Org"},
+            ]
+        if url.endswith("/v1/organizations/paid-org"):
+            return {
+                "id": "org-pro",
+                "slug": "paid-org",
+                "name": "Paid Org",
+                "plan": "pro",
+            }
+        if url.endswith("/v1/organizations/free-org"):
+            return {
+                "id": "org-free",
+                "slug": "free-org",
+                "name": "Free Org",
+                "plan": FREE_PLAN,
+            }
+        if url.endswith("/v1/organizations/free-org/members"):
+            return [
+                {
+                    "user_id": "user-1",
+                    "user_name": "Builder",
+                    "email": "builder@example.com",
+                    "role_name": "Administrator",
+                }
+            ]
+        raise AssertionError(f"Unexpected request: {method} {url}")
+
+    client = SupabaseManagementClient("token-123", transport=transport)
+
+    organization = client.choose_or_create_free_organization()
+
+    assert organization.id == "org-free"
+    assert organization.slug == "free-org"
+    assert any(
+        call[0] == "GET" and call[1].endswith("/v1/organizations/free-org/members")
+        for call in calls
+    )
+
+
+def test_choose_or_create_free_organization_creates_when_none_are_eligible():
+    calls = []
+
+    def transport(method, url, payload, headers):
+        calls.append((method, url, payload))
+        if method == "GET" and url.endswith("/v1/organizations"):
+            return []
+        if method == "POST" and url.endswith("/v1/organizations"):
+            return {"id": "org-new", "slug": "builder-org", "name": "Builder Org"}
+        if method == "GET" and url.endswith("/v1/organizations/builder-org"):
+            return {
+                "id": "org-new",
+                "slug": "builder-org",
+                "name": "Builder Org",
+                "plan": FREE_PLAN,
+            }
+        raise AssertionError(f"Unexpected request: {method} {url}")
+
+    client = SupabaseManagementClient("token-123", transport=transport)
+
+    organization = client.choose_or_create_free_organization(create_name="Builder Org")
+
+    assert organization.id == "org-new"
+    assert calls[1] == ("POST", "https://api.supabase.com/v1/organizations", {"name": "Builder Org"})
+
+
+def test_choose_or_create_free_organization_raises_without_capacity_or_name():
+    client = SupabaseManagementClient(
+        "token-123",
+        transport=lambda method, url, payload, headers: [],
+    )
+
+    try:
+        client.choose_or_create_free_organization()
+    except SupabaseManagementError as exc:
+        assert "No eligible free Supabase organization" in str(exc)
+    else:
+        raise AssertionError("Expected missing organization capacity to fail")
+
+
+def test_create_project_uses_explicit_free_tier_parameters():
+    calls = []
+
+    def transport(method, url, payload, headers):
+        calls.append((method, url, payload))
+        return {
+            "id": "project-id",
+            "organization_id": "org-123",
+            "name": "builder-db",
+            "region": "us-east-1",
+            "status": "INACTIVE",
+            "ref": "abcd1234",
+        }
+
+    client = SupabaseManagementClient("token-123", transport=transport)
+
+    project = client.create_project(
+        SupabaseProjectCreateRequest(
+            name="builder-db",
+            organization_id="org-123",
+            db_password="db-pass",
+            region="us-east-1",
+        )
+    )
+
+    assert project.ref == "abcd1234"
+    assert calls == [
+        (
+            "POST",
+            "https://api.supabase.com/v1/projects",
+            {
+                "name": "builder-db",
+                "db_pass": "db-pass",
+                "organization_id": "org-123",
+                "region": "us-east-1",
+                "desired_instance_size": FREE_INSTANCE_SIZE,
+            },
+        )
+    ]
+
+
+def test_cli_commands_match_official_supabase_interfaces():
+    project = SupabaseProjectCreateRequest(
+        name="builder-db",
+        organization_id="org-123",
+        db_password="db-pass",
+        region="us-east-1",
+    )
+
+    assert build_supabase_orgs_list_command() == ["supabase", "orgs", "list"]
+    assert build_supabase_org_create_command("Builder Org") == [
+        "supabase",
+        "orgs",
+        "create",
+        "Builder Org",
+    ]
+    assert build_supabase_projects_create_command(project) == [
+        "supabase",
+        "projects",
+        "create",
+        "builder-db",
+        "--org-id",
+        "org-123",
+        "--db-password",
+        "db-pass",
+        "--region",
+        "us-east-1",
+        "--size",
+        FREE_INSTANCE_SIZE,
+    ]
