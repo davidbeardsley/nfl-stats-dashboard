@@ -18,7 +18,7 @@ Implement the user-facing tool as a standalone CLI with subcommands such as `sub
 - [x] `status <job_id>` returns the current persisted state for that job, including retry counters and latest run summary.
 - [x] `history <job_id>` returns all attempts for that job in chronological order, including status, started/finished timestamps, exit code, and captured output/error fields.
 - [x] Unit tests cover schema initialization, job submission, worker success path, worker retry path, timeout path, and CLI argument handling.
-- [ ] `TOOLS.md` is updated to list the new standalone queue CLI tool.
+- [x] `TOOLS.md` is updated to list the new standalone queue CLI tool.
 
 ## Constraints
 Use Python 3.13 and prefer the standard library only.
