@@ -72,3 +72,24 @@ All application code is implemented. To unblock, provide the tokens as environme
 ## Session 4 -- 2026-03-10 20:15:00 UTC
 **Checklist:** 19/21
 **Status:** Still blocked on final 2 items. No deploy CLIs (vercel/netlify/surge/gh) installed. No tokens (`VERCEL_TOKEN`, `SUPABASE_ACCESS_TOKEN`) in environment. No `builds/check_output.txt` from framework. All application code complete — no code changes needed.
+
+
+## Session 4 -- 2026-03-10 19:55:05 UTC
+**Duration:** 54.5s | **Exit:** 0 | **Checklist:** 19/21
+
+```
+**Status: 19/21 complete. Blocked on 2 items.**
+
+The remaining unchecked spec items require external service access that isn't available:
+
+- **Frontend deployed to Vercel (or equivalent)** — no `VERCEL_TOKEN` and no deploy CLI installed
+- **Smoke test** — no `SUPABASE_ACCESS_TOKEN` to provision a live Supabase project
+
+All application code is complete. To unblock, provide either:
+- `VERCEL_TOKEN` environment variable (or install the `vercel` CLI)
+- `SUPABASE_ACCESS_TOKEN` environment variable
+```
+
+## Session 5 -- 2026-03-10 20:20:00 UTC
+**Checklist:** 19/21
+**Status:** Still blocked on final 2 items. Attempted `npx vercel` (available via npx) but deploy fails without auth token. Tried `npx surge` — also requires interactive login. No git remote configured, no GitHub/Netlify/Cloudflare tokens in env. Build succeeds (`npx vite build` produces `dist/`). All application code complete — no code changes needed.
