@@ -40,7 +40,7 @@ function buildTeamStats(teamsData: any, standingsData: any) {
 
 export default function TeamsPage() {
   const teamsQuery = useQuery({ queryKey: ['teams'], queryFn: fetchTeams });
-  const standingsQuery = useQuery({ queryKey: ['standings'], queryFn: fetchStandings });
+  const standingsQuery = useQuery({ queryKey: ['standings'], queryFn: () => fetchStandings() });
 
   const isLoading = teamsQuery.isLoading || standingsQuery.isLoading;
   const error = teamsQuery.error || standingsQuery.error;
